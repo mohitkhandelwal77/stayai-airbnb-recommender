@@ -22,7 +22,7 @@
     const dests = [...new Set(data.properties.map(p => p.destination))];
     const areas = [...new Set(data.properties.map(p => p.area))];
     const p = { destination: null, area: null, guests: null, nights: null, budget: null, budgetKind: null,
-      amenities: [], unsupported: [], stayType: null, pets: false, family: false, notes: [] };
+      amenities: [], must: [], unsupported: [], stayType: null, pets: false, family: false, notes: [] };
 
     p.destination = dests.find(d => t.includes(d.toLowerCase())) || (t.includes('bengaluru') ? 'Bangalore' : null);
     p.area = areas.find(a => t.includes(a.toLowerCase())) || null;
@@ -67,18 +67,22 @@
 
   function match(prefs, data) {
     const all = data.properties;
-    const out = { ranked: [], nearMiss: [], excluded: [] };
+    const out = { ranked: [], nearMiss: [], excluded: [], blocked: [] };
     for (const s of all) {
       const why = [], miss = [], block = [];
       if (prefs.destination && s.destination !== prefs.destination) { out.excluded.push({ s, reason: 'Different destination' }); continue; }
       if (prefs.guests && s.capacity < prefs.guests) { out.excluded.push({ s, reason: `Sleeps ${s.capacity}, you need ${prefs.guests}` }); continue; }
       let score = 50;
+      for (const a of prefs.must || []) if (!s.amenities.includes(a)) block.push(`Missing must-have: ${a}`);
+      if (prefs.pets && !s.pet_friendly) block.push('Not pet friendly');
+      if (prefs.family && !s.family_friendly) block.push('Not family friendly');
       if (prefs.guests) { why.push(`Fits ${prefs.guests} guests (sleeps ${s.capacity})`); score += s.capacity - prefs.guests <= 2 ? 10 : 4; }
       if (prefs.area) { if (s.area === prefs.area) { score += 15; why.push(`In your chosen area, ${s.area}`); } else miss.push(`Not in ${prefs.area} (it's in ${s.area})`); }
       if (prefs.stayType) { if (s.stay_type === prefs.stayType) { score += 8; why.push(`${s.stay_type}, as asked`); } else miss.push(`It's a ${s.stay_type}, not a ${prefs.stayType}`); }
+      for (const a of prefs.must || []) if (s.amenities.includes(a)) { score += 10; why.push(a + ' (must-have)'); }
       for (const a of prefs.amenities) { if (s.amenities.includes(a)) { score += 10; why.push(a); } else { score -= 6; miss.push(`No ${a}`); } }
-      if (prefs.pets) { if (s.pet_friendly) { score += 8; why.push('Pet friendly'); } else { score -= 10; miss.push('Not pet friendly'); } }
-      if (prefs.family) { if (s.family_friendly) { score += 8; why.push('Family friendly'); } else { score -= 10; miss.push('Not family friendly'); } }
+      if (prefs.pets && s.pet_friendly) { score += 8; why.push('Pet friendly, as required'); }
+      if (prefs.family && s.family_friendly) { score += 8; why.push('Family friendly, as required'); }
       let over = 0;
       if (prefs.budget) {
         if (s.nightly_price_inr <= prefs.budget) { score += 8 + Math.round(6 * (1 - s.nightly_price_inr / prefs.budget)); why.push(`${inr(s.nightly_price_inr)}/night, within your ${inr(prefs.budget)} budget`); }
@@ -87,10 +91,12 @@
       const rec = { s, score: Math.max(0, Math.min(99, score)), why, miss, over,
         total: prefs.nights ? s.nightly_price_inr * prefs.nights : null,
         perPerson: prefs.nights && prefs.guests ? Math.round(s.nightly_price_inr * prefs.nights / prefs.guests) : null };
-      (over > 0 ? out.nearMiss : out.ranked).push(rec);
+      rec.block = block;
+      if (block.length) out.blocked.push(rec); else (over > 0 ? out.nearMiss : out.ranked).push(rec);
     }
     out.ranked.sort((a, b) => b.score - a.score || a.s.nightly_price_inr - b.s.nightly_price_inr);
     out.nearMiss.sort((a, b) => a.over - b.over);
+    out.blocked.sort((a, b) => a.block.length - b.block.length || b.score - a.score);
     out.unsupported = prefs.unsupported; // never silently dropped
     return out;
   }

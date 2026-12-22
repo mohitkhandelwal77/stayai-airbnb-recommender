@@ -39,6 +39,9 @@ textarea:focus{border-color:var(--ink);box-shadow:0 0 0 3px rgba(34,34,34,.08)}
 .chip.ex{cursor:pointer}.chip.ex:hover{border-color:var(--ink)}
 .chip b{font-weight:600}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip.must{background:var(--coral);border-color:var(--coral);color:#fff}
+.sortbar{display:flex;gap:10px;align-items:center}.sortbar select{border:1px solid #ccc;border-radius:10px;padding:9px 12px;font:inherit}
+.pic{background-size:cover;background-position:center}.tag{display:inline-block;font-size:12px;padding:3px 9px;border-radius:99px;background:#f1f1f1;margin:0 6px 0 0}
 .chip.no{background:#fff5f6;border-color:#ffc2cc;color:#9b1c34}
 .chip button{border:0;background:none;color:inherit;font-size:16px;line-height:1;padding:0;opacity:.6}
 .side{background:var(--soft);border-radius:24px;padding:22px}
@@ -135,8 +138,9 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
     <div class="field"><label>Nights</label><input id="f_nights" type="number" min="1" max="30"></div>
     <div class="field"><label>Max budget / night (₹)</label><input id="f_budget" type="number" min="0" step="100"></div>
     <div class="field"><label>Preferred area</label><select id="f_area"></select></div>
+    <div class="field"><label>Stay type</label><select id="f_type"></select></div>
   </div>
-  <p class="hint" style="margin:0 0 8px">Must-haves (tap to toggle)</p>
+  <p class="hint" style="margin:0 0 8px">Amenities: tap once = <b>nice to have</b> (boosts ranking), tap twice = <b>must-have</b> (hard filter). Pet / family = required.</p>
   <div id="amen"></div>
   <div id="unsup"></div>
   <div class="row" style="margin-top:18px">
@@ -149,14 +153,14 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <section class="screen" id="s3">
   <div class="top">
     <div><h1 style="font-size:30px;margin:6px 0 4px" id="rtitle"></h1><div class="hint" id="rsub"></div></div>
-    <button class="btn ghost" onclick="go('s2')">← Change filters</button>
+    <div class="sortbar"><select id="sort" onchange="showResults()"><option value="match">Sort: Best match</option><option value="price">Sort: Lowest price</option></select><button class="btn ghost" onclick="go('s2')">← Change filters</button></div>
   </div>
   <div id="rbanner"></div>
   <div class="list" id="rlist"></div>
   <div id="rnear"></div>
 </section>
 
-<div class="foot">Built for a live class demo · Fictional dataset (14 stays, INR per night) · Matching rules run in code, so the same request always gives the same ranking, with a reason for every result. · <a href="docs/PRD.md" style="color:inherit">PRD</a></div>
+<div class="foot">Photos: Unsplash (free licence), for illustration only. Built for a live class demo · Fictional dataset (12 stays, INR per night) · Matching rules run in code, so the same request always gives the same ranking, with a reason for every result. · <a href="docs/PRD.md" style="color:inherit">PRD</a></div>
 </main>
 <dialog id="dlg"></dialog>
 
@@ -165,6 +169,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <script>
 const E = StayEngine, D = STAY_DATA, $ = id => document.getElementById(id);
 const GRAD = {Goa:['#FF7E5F','#FEB47B'],Bangalore:['#667EEA','#764BA2'],Coorg:['#11998E','#38EF7D']};
+const IMG = {GOA001:'photo-1600596542815-ffad4c1539a9',GOA002:'photo-1702014862053-946a122b920d',GOA003:'photo-1775053383038-5e248d3182a7',GOA004:'photo-1560448205-d82bf18b9bcf',GOA005:'photo-1582610116397-edb318620f90',GOA006:'photo-1522708323590-d24dbb6b0267',BLR001:'photo-1502672260266-1c1ef2d93688',BLR002:'photo-1531835551805-16d864c8d311',COO001:'photo-1592310492886-05cfb98369c3',COO002:'photo-1706628416807-7994b12d64f8',GOA007:'photo-1670589953882-b94c9cb380f5',GOA008:'photo-1744311971549-9c529b60b98a'};
+const bg = s => { const g = GRAD[s.destination]||['#999','#666']; const u = IMG[s.id] ? `url(https://images.unsplash.com/${IMG[s.id]}?auto=format&fit=crop&w=900&q=70) center/cover,` : ''; return `background:linear-gradient(to top,rgba(0,0,0,.6),rgba(0,0,0,0) 55%),${u}linear-gradient(135deg,${g[0]},${g[1]})`; };
 let prefs = null, listening = false, rec = null, baseText = '';
 
 const EX = [
@@ -208,7 +214,7 @@ $('go1').onclick = () => {
   const dests = [...new Set(D.properties.map(p=>p.destination))];
   $('f_dest').innerHTML = '<option value="">Anywhere</option>' + dests.map(d=>`<option ${d===prefs.destination?'selected':''}>${d}</option>`).join('');
   $('f_guests').value = prefs.guests||''; $('f_nights').value = prefs.nights||''; $('f_budget').value = prefs.budget||'';
-  fillAreas(); renderAmen(); go('s2');
+  fillAreas(); $('f_type').innerHTML = '<option value="">Any type</option>' + [...new Set(D.properties.map(p=>p.stay_type))].map(t=>`<option ${t===prefs.stayType?'selected':''}>${t}</option>`).join(''); renderAmen(); go('s2');
 };
 function fillAreas(){
   const d = $('f_dest').value, areas = [...new Set(D.properties.filter(p=>!d||p.destination===d).map(p=>p.area))];
@@ -217,43 +223,47 @@ function fillAreas(){
 $('f_dest').onchange = () => { prefs.area = null; fillAreas(); };
 const ALL_AMEN = [...new Set(D.properties.flatMap(p=>p.amenities))].sort();
 function renderAmen(){
-  const extra = [['pets','Pet friendly'],['family','Family friendly']];
-  $('amen').innerHTML = ALL_AMEN.map(a=>`<span class="chip ex ${prefs.amenities.includes(a)?'on':''}" data-a="${a}">${a}</span>`).join('') +
+  const extra = [['pets','Pet-friendly required'],['family','Family-friendly required']];
+  $('amen').innerHTML = ALL_AMEN.map(a=>`<span class="chip ex ${prefs.must.includes(a)?'must':prefs.amenities.includes(a)?'on':''}" data-a="${a}">${prefs.must.includes(a)?'★ ':''}${a}</span>`).join('') +
     extra.map(([k,l])=>`<span class="chip ex ${prefs[k]?'on':''}" data-k="${k}">${l}</span>`).join('');
   $('unsup').innerHTML = prefs.unsupported.length ? `<div class="banner warn"><span>⚠️</span><div><b>Heads up:</b> you asked for ${prefs.unsupported.map(u=>`<span class="chip no">${u}</span>`).join('')}<br>None of our listings publish this yet, so we can't filter or promise it. We'll still show the best fit, and you can ask the host directly.</div></div>` : '';
 }
 $('amen').onclick = e => { const a=e.target.dataset.a,k=e.target.dataset.k;
-  if (a) prefs.amenities = prefs.amenities.includes(a) ? prefs.amenities.filter(x=>x!==a) : [...prefs.amenities,a];
+  if (a) { if (prefs.must.includes(a)) prefs.must = prefs.must.filter(x=>x!==a); else if (prefs.amenities.includes(a)) { prefs.amenities = prefs.amenities.filter(x=>x!==a); prefs.must = [...prefs.must,a]; } else prefs.amenities = [...prefs.amenities,a]; }
   if (k) prefs[k] = !prefs[k]; renderAmen(); };
 
 /* 2 -> 3 */
 $('go2').onclick = () => {
   prefs.destination = $('f_dest').value || null; prefs.area = $('f_area').value || null;
-  prefs.guests = +$('f_guests').value || null; prefs.nights = +$('f_nights').value || null; prefs.budget = +$('f_budget').value || null;
-  const r = E.match(prefs, D);
-  const bits = [prefs.destination||'Anywhere', prefs.guests&&prefs.guests+' guests', prefs.nights&&prefs.nights+' nights', prefs.budget&&'≤ '+E.inr(prefs.budget)+'/night'].filter(Boolean);
-  $('rtitle').textContent = r.ranked.length ? `${r.ranked.length} stay${r.ranked.length>1?'s':''} match` : 'No exact match';
+  prefs.stayType = $('f_type').value || null; prefs.guests = +$('f_guests').value || null; prefs.nights = +$('f_nights').value || null; prefs.budget = +$('f_budget').value || null;
+  window._r = E.match(prefs, D); $('sort').value = 'match'; showResults(); go('s3');
+};
+function showResults(){
+  const r = window._r, by = $('sort').value;
+  const ranked = [...r.ranked]; if (by === 'price') ranked.sort((x,y)=>x.s.nightly_price_inr-y.s.nightly_price_inr);
+  const bits = [prefs.destination||'Anywhere', prefs.guests&&prefs.guests+' guests', prefs.nights&&prefs.nights+' nights', prefs.budget&&'≤ '+E.inr(prefs.budget)+'/night', prefs.stayType, ...prefs.must.map(m=>'★ '+m), prefs.pets&&'Pets', prefs.family&&'Family'].filter(Boolean);
+  $('rtitle').textContent = ranked.length ? `${ranked.length} stay${ranked.length>1?'s':''} match` : 'No exact match';
   $('rsub').textContent = bits.join(' · ') + ` · ${r.excluded.length} hidden (wrong place or too small)`;
   $('rbanner').innerHTML = r.unsupported.length ? `<div class="banner warn"><span>⚠️</span><div>Not available in our data: <b>${r.unsupported.join(', ')}</b>. Results below ignore these. Confirm with the host before booking.</div></div>` : '';
-  $('rlist').innerHTML = r.ranked.length ? r.ranked.map((x,i)=>card(x,i+1)).join('') :
-    `<div class="empty"><h3>Nothing fits every filter</h3><p class="hint">${r.nearMiss.length?'See stays that are just over budget below, or relax a filter.':'Try more nights, fewer guests or a higher budget.'}</p></div>`;
-  $('rnear').innerHTML = r.nearMiss.length ? `<h2>Just over budget</h2><div class="hint">Everything else fits. Worth a look if you can stretch.</div><div class="list">${r.nearMiss.map(x=>card(x,null)).join('')}</div>` : '';
-  window._r = r; go('s3');
-};
+  $('rlist').innerHTML = ranked.length ? ranked.map((x,i)=>card(x,by==='match'?i+1:null)).join('') :
+    `<div class="empty"><h3>Nothing fits every requirement</h3><p class="hint">Here's what's closest. You can also <a href="#" onclick="go('s2');return false" style="color:var(--coral2)">change your filters</a>.</p></div>`;
+  $('rnear').innerHTML = (r.nearMiss.length ? `<h2>Just over budget</h2><div class="hint">Everything else fits. Worth a look if you can stretch.</div><div class="list">${r.nearMiss.map(x=>card(x,null)).join('')}</div>` : '')
+   + (!ranked.length && r.blocked.length ? `<h2>Closest alternatives</h2><div class="hint">These fail a hard requirement, shown in orange.</div><div class="list">${r.blocked.slice(0,3).map(x=>card(x,null)).join('')}</div>` : '');
+}
 function card(x, rank){
   const s = x.s, g = GRAD[s.destination]||['#999','#666'];
   return `<article class="prop">
-    <div class="pic" style="background:linear-gradient(135deg,${g[0]},${g[1]})">${rank?`<span class="rank">#${rank}${rank===1?' · Best match':''}</span>`:''}<div>${s.stay_type}<small>${s.area}, ${s.destination}</small></div></div>
+    <div class="pic" style="${bg(s)}">${rank?`<span class="rank">#${rank}${rank===1?' · Best match':''}</span>`:''}<div>${s.stay_type}<small>${s.area}, ${s.destination}</small></div></div>
     <div class="body"><div style="display:flex;justify-content:space-between;gap:10px"><h3>${s.name}</h3><span class="score ${x.over?'low':''}">${x.over?'+'+E.inr(x.over)+' over':x.score+'% match'}</span></div>
       <div class="meta">Sleeps ${s.capacity} · ${s.amenities.join(' · ')}</div>
-      <ul class="why">${x.why.map(w=>`<li>${w}</li>`).join('')}${x.miss.map(w=>`<li class="miss">${w}</li>`).join('')}${x.over?`<li class="miss">${E.inr(s.nightly_price_inr)}/night is ${E.inr(x.over)} over your budget</li>`:''}</ul>
+      <ul class="why">${x.why.map(w=>`<li>${w}</li>`).join('')}${(x.block||[]).map(w=>`<li class="miss">${w}</li>`).join('')}${x.miss.map(w=>`<li class="miss">${w}</li>`).join('')}${x.over?`<li class="miss">${E.inr(s.nightly_price_inr)}/night is ${E.inr(x.over)} over your budget</li>`:''}</ul>
       <div class="price"><div><b>${E.inr(s.nightly_price_inr)}</b> <span>/ night</span>${x.total?`<br><span>${E.inr(x.total)} total${x.perPerson?` · ≈ ${E.inr(x.perPerson)} each`:''}</span>`:''}</div>
       <button class="btn ghost" onclick="detail('${s.id}')">View details</button></div></div></article>`;
 }
 function detail(id){
   const s = D.properties.find(p=>p.id===id), g = GRAD[s.destination];
-  $('dlg').innerHTML = `<div class="dlg"><div class="pic" style="background:linear-gradient(135deg,${g[0]},${g[1]})"><div>${s.stay_type}<small>${s.area}, ${s.destination}</small></div></div>
-   <div class="body"><h3 style="font-size:24px;margin:0 0 6px">${s.name}</h3><div class="meta">Listing ${s.id} · sleeps ${s.capacity}</div>
+  $('dlg').innerHTML = `<div class="dlg"><div class="pic" style="${bg(s)}"><div>${s.stay_type}<small>${s.area}, ${s.destination}</small></div></div>
+   <div class="body"><h3 style="font-size:24px;margin:0 0 6px">${s.name}</h3><div class="meta">Listing ${s.id} · ${s.stay_type} · ${s.area}, ${s.destination} · sleeps ${s.capacity} guests</div>
    <p>${s.amenities.map(a=>`<span class="chip">${a}</span>`).join('')}</p>
    <p class="hint">${s.pet_friendly?'🐾 Pets welcome':'No pets'} · ${s.family_friendly?'👨‍👩‍👧 Family friendly':'Not suited to families with kids'}</p>
    <div class="price"><div><b>${E.inr(s.nightly_price_inr)}</b> <span>/ night</span></div><div class="row" style="margin:0"><button class="btn ghost" onclick="dlg.close()">Close</button><button class="btn" onclick="alert('Demo only: booking is not part of this prototype.')">Reserve</button></div></div></div></div>`;

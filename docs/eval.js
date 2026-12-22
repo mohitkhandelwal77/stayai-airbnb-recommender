@@ -7,3 +7,8 @@ for(const q of [
 "Goa for 8 people with pool total budget 60000 for 3 nights"]){
 const p=E.parse(q,D);console.log(JSON.stringify(p));const r=E.match(p,D);
 console.log(r.ranked.map(x=>x.s.name+' '+x.score).join(' | '),'|| near:',r.nearMiss.map(x=>x.s.name+'+'+x.over).join(','),'\n');}
+// --- must-have / hard filter cases ---
+{const p=E.parse("4 people Goa 3 nights need a pool, budget 6000",D);p.must=['Swimming Pool'];const r=E.match(p,D);
+ console.log('MUST pool ->',r.ranked.map(x=>x.s.name).join(', '),'| blocked:',r.blocked.map(x=>x.s.name).join(', '));}
+{const p=E.parse("2 people Goa 2 nights budget 6000 with pets",D);p.pets=true;p.must=['Swimming Pool','Garden'];const r=E.match(p,D);
+ console.log('PETS+pool+garden ->',r.ranked.length,'ranked; closest:',r.blocked.slice(0,3).map(x=>x.s.name+' ('+x.block.join('; ')+')').join(' | '));}
