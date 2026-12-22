@@ -3,3 +3,6 @@
 _smoke*.html
 _e2e.html
 .vercel
+
+docs/_p/
+_s*.html

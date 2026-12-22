@@ -25,8 +25,13 @@ t('5,000 with comma',()=>assert.equal(P('Goa 4 people budget 5,000 per night').b
 t('5k / 5 thousand / 1 lakh total',()=>{assert.equal(P('Goa budget 5k').budget,5000);assert.equal(P('Goa 2 nights budget 1 lakh total').budget,50000)});
 t('tiny budget ignored (under 500)',()=>assert.equal(P('Goa budget 5').budget,null));
 t('absurd guests count',()=>{const p=P('Goa for 5000 people');const r=E.match(p,D);assert.equal(r.ranked.length,0)});
-t('Jaipur is flagged, not silently swapped for Goa',()=>{const p=P('Looking for a stay in Jaipur for 4 people');assert.equal(p.requestedPlace,'Jaipur');assert.equal(p.destination,null);const r=E.match(p,D);assert.equal(r.ranked.length,0);assert.equal(r.noCoverage,'Jaipur')});
-t('lowercase voice transcript: manali',()=>assert.equal(P('we want to go to manali for 3 days with 5 people').requestedPlace,'Manali'));
+t('Delhi is flagged, not silently swapped for Goa',()=>{const p=P('Looking for a stay in Delhi for 4 people');assert.equal(p.requestedPlace,'Delhi');assert.equal(p.destination,null);const r=E.match(p,D);assert.equal(r.ranked.length,0);assert.equal(r.noCoverage,'Delhi')});
+t('Jaipur is now a covered destination',()=>{const p=P('Looking for a stay in Jaipur for 4 people');assert.equal(p.destination,'Jaipur');assert.equal(p.requestedPlace,null);const r=E.match(p,D);assert.ok(r.ranked.length>0)});
+t('area alone resolves destination (Munnar -> Kerala)',()=>{const p=P('honeymoon in Munnar');assert.equal(p.destination,'Kerala');assert.equal(p.area,'Munnar');assert.equal(p.requestedPlace,null)});
+t('whole-word matching: camera is not Amer, goal is not Goa',()=>{assert.equal(P('I need a camera friendly place').area,null);assert.equal(P('we want a goal oriented trip').destination,null)});
+t('"for 6" reads as guests but "for 3 nights" does not',()=>{assert.equal(P('Udaipur villa for 6').guests,6);assert.equal(P('Goa villa for 3 nights').guests,null)});
+t('every stay has coordinates and a unique id/name',()=>{global.window=global.window||{};require('../coords.js');const ids=new Set(),names=new Set();for(const s of D.properties){assert.ok(window.AREA_COORDS[s.destination+'|'+s.area],'no coords '+s.area);ids.add(s.id);names.add(s.name);assert.ok(['Villa','Apartment','Beach House','Studio','Cottage','Homestay','Bungalow'].includes(s.stay_type));assert.ok(s.nightly_price_inr>0&&s.capacity>0&&Array.isArray(s.amenities))}assert.equal(ids.size,D.properties.length);assert.equal(names.size,D.properties.length);assert.equal(D.properties.filter(s=>s.source==='provided').length,12)});
+t('lowercase voice transcript: mumbai',()=>assert.equal(P('we want to go to mumbai for 3 days with 5 people').requestedPlace,'Mumbai'));
 t('unknown capitalised place: Rishikesh-like unseen word',()=>assert.equal(P('Trip to Zanzibar for 3 people').requestedPlace,'Zanzibar'));
 t('known destination wins, no false flag ("from Delhi to Goa")',()=>{const p=P('from Delhi to Goa for 4 people');assert.equal(p.destination,'Goa');assert.equal(p.requestedPlace,null)});
 t('Kodagu = Coorg',()=>assert.equal(P('2 people in Kodagu').destination,'Coorg'));

@@ -2,17 +2,60 @@
    looked up from OpenStreetMap (Nominatim). They are not the properties' exact addresses.
    precision: 'area' (neighbourhood centre, roughly 1-2 km) or 'region' (district centre, many km). */
 window.AREA_COORDS = {
-  'Goa|Candolim': { lat: 15.5202, lng: 73.7659, precision: 'area' }, 'Goa|Anjuna': { lat: 15.5851, lng: 73.7416, precision: 'area' },
-  'Goa|Calangute': { lat: 15.5456, lng: 73.7646, precision: 'area' }, 'Goa|Assagao': { lat: 15.5981, lng: 73.7722, precision: 'area' },
-  'Goa|Vagator': { lat: 15.5986, lng: 73.7408, precision: 'area' }, 'Goa|Morjim': { lat: 15.6295, lng: 73.7358, precision: 'area' },
-  'Goa|North Goa': { lat: 15.6039, lng: 73.9967, precision: 'region' }, 'Goa|South Goa': { lat: 15.3376, lng: 73.9937, precision: 'region' },
-  'Bangalore|Whitefield': { lat: 12.9957, lng: 77.7579, precision: 'area' }, 'Bangalore|Indiranagar': { lat: 12.9733, lng: 77.6405, precision: 'area' },
-  'Coorg|Madikeri': { lat: 12.4215, lng: 75.7388, precision: 'area' }, 'Coorg|Kushalnagar': { lat: 12.4586, lng: 75.9614, precision: 'area' }
+  'Goa|Candolim': { lat: 15.5202, lng: 73.7659, precision: 'area' },
+  'Goa|Anjuna': { lat: 15.5851, lng: 73.7416, precision: 'area' },
+  'Goa|Calangute': { lat: 15.5456, lng: 73.7646, precision: 'area' },
+  'Goa|Assagao': { lat: 15.5981, lng: 73.7722, precision: 'area' },
+  'Goa|Vagator': { lat: 15.5986, lng: 73.7408, precision: 'area' },
+  'Goa|Morjim': { lat: 15.6295, lng: 73.7358, precision: 'area' },
+  'Goa|North Goa': { lat: 15.6039, lng: 73.9967, precision: 'region' },
+  'Goa|South Goa': { lat: 15.3376, lng: 73.9937, precision: 'region' },
+  'Bangalore|Whitefield': { lat: 12.9957, lng: 77.7579, precision: 'area' },
+  'Bangalore|Indiranagar': { lat: 12.9733, lng: 77.6405, precision: 'area' },
+  'Coorg|Madikeri': { lat: 12.4215, lng: 75.7388, precision: 'area' },
+  'Coorg|Kushalnagar': { lat: 12.4586, lng: 75.9614, precision: 'area' },
+  'Goa|Baga': { lat: 15.5593, lng: 73.754, precision: 'area' },
+  'Goa|Arambol': { lat: 15.6879, lng: 73.7056, precision: 'area' },
+  'Goa|Palolem': { lat: 15.0128, lng: 74.0219, precision: 'area' },
+  'Goa|Panjim': { lat: 15.499, lng: 73.8282, precision: 'area' },
+  'Goa|Benaulim': { lat: 15.2601, lng: 73.9276, precision: 'area' },
+  'Goa|Colva': { lat: 15.2773, lng: 73.9202, precision: 'area' },
+  'Bangalore|Koramangala': { lat: 12.9357, lng: 77.6241, precision: 'area' },
+  'Bangalore|HSR Layout': { lat: 12.9116, lng: 77.6389, precision: 'area' },
+  'Bangalore|Jayanagar': { lat: 12.9293, lng: 77.5824, precision: 'area' },
+  'Bangalore|Malleshwaram': { lat: 13.0027, lng: 77.5703, precision: 'area' },
+  'Bangalore|Hebbal': { lat: 13.0382, lng: 77.5919, precision: 'area' },
+  'Coorg|Virajpet': { lat: 12.1973, lng: 75.8033, precision: 'area' },
+  'Coorg|Suntikoppa': { lat: 12.4529, lng: 75.832, precision: 'area' },
+  'Jaipur|C-Scheme': { lat: 26.9129, lng: 75.8086, precision: 'area' },
+  'Jaipur|Bani Park': { lat: 26.9317, lng: 75.7958, precision: 'area' },
+  'Jaipur|Amer': { lat: 26.9885, lng: 75.8595, precision: 'area' },
+  'Jaipur|Malviya Nagar': { lat: 26.8594, lng: 75.8098, precision: 'area' },
+  'Jaipur|Vaishali Nagar': { lat: 26.9096, lng: 75.7392, precision: 'area' },
+  'Jaipur|Civil Lines': { lat: 26.9097, lng: 75.7812, precision: 'area' },
+  'Udaipur|Lake Pichola': { lat: 24.5696, lng: 73.6722, precision: 'area' },
+  'Udaipur|Fateh Sagar': { lat: 24.6021, lng: 73.6721, precision: 'area' },
+  'Udaipur|Hiran Magri': { lat: 24.5745, lng: 73.7236, precision: 'area' },
+  'Udaipur|Badi': { lat: 24.6202, lng: 73.6435, precision: 'area' },
+  'Udaipur|Sajjangarh': { lat: 24.5937, lng: 73.6487, precision: 'area' },
+  'Manali|Old Manali': { lat: 32.2552, lng: 77.1766, precision: 'area' },
+  'Manali|Solang Valley': { lat: 32.3161, lng: 77.1566, precision: 'area' },
+  'Manali|Aleo': { lat: 32.2284, lng: 77.1978, precision: 'area' },
+  'Manali|Vashisht': { lat: 32.2669, lng: 77.1876, precision: 'area' },
+  'Kerala|Munnar': { lat: 10.087, lng: 77.0601, precision: 'area' },
+  'Kerala|Thekkady': { lat: 9.5805, lng: 77.1811, precision: 'area' },
+  'Kerala|Alleppey': { lat: 9.5003, lng: 76.4122, precision: 'area' },
+  'Kerala|Kumarakom': { lat: 9.5961, lng: 76.4305, precision: 'area' },
+  'Manali|Naggar': { lat: 32.1132, lng: 77.164, precision: 'area' }
 };
 window.HUBS = {
-  Goa: [{ name: 'Dabolim (Goa) Airport', lat: 15.3806, lng: 73.8317 }, { name: 'Mopa (Manohar) Airport', lat: 15.7367, lng: 73.8690 }, { name: 'Madgaon railway station', lat: 15.2673, lng: 73.9703 }],
+  Goa: [{ name: 'Dabolim (Goa) Airport', lat: 15.3806, lng: 73.8317 }, { name: 'Mopa (Manohar) Airport', lat: 15.7367, lng: 73.869 }, { name: 'Madgaon railway station', lat: 15.2673, lng: 73.9703 }],
   Bangalore: [{ name: 'Kempegowda International Airport', lat: 13.1976, lng: 77.7075 }],
-  Coorg: [{ name: 'Mysuru Airport (nearest major airport)', lat: 12.2302, lng: 76.6527 }]
+  Coorg: [{ name: 'Mysuru Airport (nearest major airport)', lat: 12.2302, lng: 76.6527 }],
+  Jaipur: [{ name: 'Jaipur International Airport', lat: 26.8281, lng: 75.808 }, { name: 'Jaipur Junction railway station', lat: 26.9208, lng: 75.7867 }],
+  Udaipur: [{ name: 'Maharana Pratap (Udaipur) Airport', lat: 24.6174, lng: 73.8942 }, { name: 'Udaipur City railway station', lat: 24.5675, lng: 73.6996 }],
+  Manali: [{ name: 'Bhuntar (Kullu–Manali) Airport', lat: 31.8761, lng: 77.155 }],
+  Kerala: [{ name: 'Cochin International Airport (Kochi)', lat: 10.1545, lng: 76.3925 }]
 };
 window.kmBetween = (a, b) => { const R = 6371, r = x => x * Math.PI / 180, dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng);
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };

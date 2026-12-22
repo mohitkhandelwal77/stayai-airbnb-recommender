@@ -16,7 +16,7 @@
     'Gym': ['gym'], 'Air conditioning': ['air condition',' ac ','a/c'], 'Bar / party space': ['party','bar ']
   };
   // Places a traveller may name that are NOT in our data. Used only to flag "we don't cover that" (never to recommend).
-const OTHER_PLACES = ['jaipur','udaipur','jodhpur','jaisalmer','pushkar','new delhi','delhi','mumbai','pune','kolkata','chennai','hyderabad','ahmedabad','manali','shimla','kasol','rishikesh','haridwar','dehradun','mussoorie','nainital','leh','ladakh','srinagar','kashmir','darjeeling','gangtok','sikkim','shillong','varanasi','agra','amritsar','chandigarh','kerala','munnar','alleppey','alappuzha','kochi','cochin','wayanad','kovalam','varkala','ooty','kodaikanal','pondicherry','puducherry','mysore','mysuru','hampi','gokarna','chikmagalur','chikkamagaluru','coimbatore','madurai','andaman','lakshadweep','bali','dubai','singapore','bangkok','phuket','london','paris','maldives','thailand','nepal','kathmandu','sri lanka','colombo','tokyo','new york','kutch','lonavala','mahabaleshwar','alibaug','nashik','mount abu','khajuraho','bhopal','indore','ranthambore','jim corbett','gulmarg','pahalgam','spiti','dharamshala','mcleodganj','kullu','auli','rameswaram','tirupati','visakhapatnam','vizag','bhubaneswar','puri','konark','jaipur city','ranikhet','almora','lansdowne','kanyakumari','mahabalipuram','hubli','mangalore','mangaluru','udupi','murudeshwar','belgaum','belagavi','dandeli'];
+const OTHER_PLACES = ['jodhpur','jaisalmer','pushkar','new delhi','delhi','mumbai','pune','kolkata','chennai','hyderabad','ahmedabad','shimla','kasol','rishikesh','haridwar','dehradun','mussoorie','nainital','leh','ladakh','srinagar','kashmir','darjeeling','gangtok','sikkim','shillong','varanasi','agra','amritsar','chandigarh','alappuzha','kochi','cochin','wayanad','kovalam','varkala','ooty','kodaikanal','pondicherry','puducherry','mysore','mysuru','hampi','gokarna','chikmagalur','chikkamagaluru','coimbatore','madurai','andaman','lakshadweep','bali','dubai','singapore','bangkok','phuket','london','paris','maldives','thailand','nepal','kathmandu','sri lanka','colombo','tokyo','new york','kutch','lonavala','mahabaleshwar','alibaug','nashik','mount abu','khajuraho','bhopal','indore','ranthambore','jim corbett','gulmarg','pahalgam','spiti','dharamshala','mcleodganj','kullu','auli','rameswaram','tirupati','visakhapatnam','vizag','bhubaneswar','puri','konark','jaipur city','ranikhet','almora','lansdowne','kanyakumari','mahabalipuram','hubli','mangalore','mangaluru','udupi','murudeshwar','belgaum','belagavi','dandeli'];
 const TYPES = ['Villa','Apartment','Beach House','Studio','Cottage','Homestay','Bungalow'];
 
   function parse(text, data) {
@@ -29,7 +29,8 @@ const TYPES = ['Villa','Apartment','Beach House','Studio','Cottage','Homestay','
     const p = { destination: null, area: null, guests: null, nights: null, budget: null, budgetKind: null,
       amenities: [], must: [], unsupported: [], stayType: null, pets: false, family: false, notes: [] };
 
-    const named = dests.filter(d => t.includes(d.toLowerCase()) || (d === 'Bangalore' && t.includes('bengaluru')));
+    const wb = w => new RegExp('\\b' + w.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b');
+    const named = dests.filter(d => wb(d).test(t) || (d === 'Bangalore' && t.includes('bengaluru')));
     p.destination = named.length === 1 ? named[0] : null;
     if (!named.length && /\bkodagu\b/.test(t)) p.destination = 'Coorg';
     p.requestedPlace = null;
@@ -43,8 +44,9 @@ const TYPES = ['Villa','Apartment','Beach House','Studio','Cottage','Homestay','
       }
     }
     if (named.length > 1) p.notes.push('You mentioned more than one destination (' + named.join(', ') + '), so please pick one');
-    p.area = areas.find(a => t.includes(a.toLowerCase())) || null;
+    p.area = areas.slice().sort((a, b) => b.length - a.length).find(a => wb(a).test(t)) || null;
     if (p.area && !p.destination) p.destination = data.properties.find(x => x.area === p.area).destination;
+    if (p.destination) p.requestedPlace = null;
 
     // guests: "6 people", "we are 6", "me and 5 friends" (+1), "with my 5 friends"
     let m;
@@ -52,6 +54,7 @@ const TYPES = ['Villa','Apartment','Beach House','Studio','Cottage','Homestay','
     if (!p.guests && (m = t.match(new RegExp(NUMW + '\\s*(people|persons|guests|pax|adults|of us|members)')))) p.guests = num(m[1]);
     if (!p.guests && (m = t.match(new RegExp('we (?:are|\'re)\\s+' + NUMW)))) p.guests = num(m[1]);
     if (!p.guests && (m = t.match(new RegExp('group of\\s+' + NUMW)))) p.guests = num(m[1]);
+    if (!p.guests && (m = t.match(/\bfor\s+(\d{1,2})\b(?!\s*(?:nights?|days?|weeks?|k\b|,\d))/))) p.guests = +m[1];
     if (!p.guests && (m = t.match(new RegExp('family of\\s+' + NUMW)))) p.guests = num(m[1]);
     if (!p.guests && (m = t.match(new RegExp(NUMW + '[- ]member')))) p.guests = num(m[1]);
     if (!p.guests && /\b(couple|honeymoon|me and my (wife|husband|partner|girlfriend|boyfriend|spouse|friend)|my (wife|husband|partner) and i)\b/.test(t)) p.guests = 2;
