@@ -8,7 +8,12 @@ Voice/text trip description → editable filters → ranked stays with reasons, 
 - **AI** (`api/explain.js`, `ai.js`) only writes the explanations. Output is validated; if the AI is off or fails, rule-written text is shown.
 
 ## Enable the AI (optional)
-In Vercel → Project → Settings → Environment Variables add `ANTHROPIC_API_KEY` (type it in the dashboard; never commit it), then redeploy. Optional: `AI_MODEL` to change the model. Without the key the app still works fully.
+In Vercel → Project → Settings → Environment Variables add ONE key, then redeploy (type it in the dashboard; never commit it):
+- `GROQ_API_KEY` (free tier, console.groq.com), default model `llama-3.3-70b-versatile`
+- `XAI_API_KEY` (xAI Grok), default model `grok-3-mini`
+- `ANTHROPIC_API_KEY` (Claude), default model `claude-haiku-5-5`
+
+Optional `AI_MODEL` overrides the model name. Without a key the app still works fully (rule-written text).
 
 ## Tests (no network or key needed)
 `node docs/eval.js` · `node docs/break.js` (adversarial parser/engine) · `node docs/ai-test.js` (AI guardrails + endpoint) · `node docs/run-e2e.js` (real browser, needs Edge/Chrome)

@@ -37,5 +37,13 @@ console.log('validator OK');
   const sent = seen.messages[0].content; assert(!/[<>]/.test(sent.replace('<data>', '').replace('</data>', '')), 'angle brackets stripped'); assert(!/Teleporter|Hacking/.test(sent), 'unknown amenities dropped'); assert(!/x{100}/.test(sent), 'long strings capped');
   console.log('handler: hostile input sanitised before reaching the model');
   let last; for (let i = 0; i < 22; i++) { res = mk(); await handler({ method: 'POST', body: { stays: [f] }, headers: { 'x-forwarded-for': '9.9.9.5' } }, res); last = res.code; } assert.equal(last, 429); console.log('handler: 22nd call from one IP -> 429');
+  // provider selection (OpenAI-compatible: Groq / xAI Grok)
+  delete process.env.ANTHROPIC_API_KEY; process.env.GROQ_API_KEY = 'g'; let url, hdr, sentBody;
+  global.fetch = async (u, o) => { url = u; hdr = o.headers; sentBody = JSON.parse(o.body); return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ items: [ok] }) } }] }) }; };
+  res = mk(); await handler({ method: 'POST', body, headers: { 'x-forwarded-for': '9.9.9.6' } }, res);
+  assert(/api\.groq\.com/.test(url) && hdr.Authorization === 'Bearer g' && res.body.items.length === 1 && sentBody.messages[0].role === 'system'); console.log('handler: GROQ_API_KEY -> Groq, valid output passes');
+  delete process.env.GROQ_API_KEY; process.env.XAI_API_KEY = 'x';
+  res = mk(); await handler({ method: 'POST', body, headers: { 'x-forwarded-for': '9.9.9.7' } }, res); assert(/api\.x\.ai/.test(url) && res.body.items.length === 1); console.log('handler: XAI_API_KEY -> xAI Grok');
+  global.fetch = async () => ({ ok: false, status: 401 }); res = mk(); await handler({ method: 'POST', body, headers: { 'x-forwarded-for': '9.9.9.8' } }, res); assert.equal(res.code, 502); console.log('handler: bad key (401) -> 502, client falls back');
   console.log('ALL AI TESTS PASSED');
 })();
