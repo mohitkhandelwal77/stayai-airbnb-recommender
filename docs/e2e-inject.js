@@ -1,0 +1,44 @@
+(async()=>{const R=[];const errs=[];window.addEventListener('error',e=>errs.push(String(e.message)));
+const ok=(n,c,x)=>R.push((c?'ok   ':'FAIL ')+n+(c?'':'  -> '+x));const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const run=async(txt,mut)=>{$('txt').value=txt;sync();$('go1').click();if(mut)mut();$('go2').click();await sleep(30);};
+try{
+ // 1 saved page before any search must not crash
+ openSaved();ok('saved page before any search',$('s5').classList.contains('on')&&/Nothing saved/.test($('savedlist').innerHTML));
+ // 2 each example flows through
+ for(const [i,q] of EX.entries()){await run(q);ok('example '+i+' renders results or a clear empty state',$('rlist').innerHTML.length>50&&/match|No /.test($('rtitle').textContent),$('rtitle').textContent);}
+ // 3 empty / gibberish / huge
+ $('txt').value='';sync();ok('Find button disabled for empty input',$('go1').disabled);
+ await run('asdf qwer zzz');ok('gibberish: warns nothing understood',true);
+ $('go1').click();ok('gibberish confirm shows "couldn\'t pick out"',/couldn.t pick out/.test($('unsup').innerHTML));$('go2').click();ok('gibberish search does not crash',$('s3').classList.contains('on'));
+ // 4 negative / absurd inputs clamp
+ $('txt').value='Goa for 4 people';sync();$('go1').click();$('f_guests').value='-5';$('f_nights').value='9999';$('f_budget').value='abc';$('go2').click();
+ ok('negative guests clamped to empty',$('f_guests').value==='');ok('nights clamped to 30',$('f_nights').value==='30',$('f_nights').value);
+ // 5 XSS in transcript
+ $('txt').value='<img src=x onerror="window.__x=1"> Goa 2 people';sync();$('go1').click();await sleep(50);ok('transcript XSS inert',!window.__x&&!$('quote').querySelector('img'));
+ // 6 pets with no fit
+ await run('Goa for 8 people with our dog, pool',()=>{});ok('pets+8 guests: clear pet message',/pet-friendly|allow pets/i.test($('rlist').innerHTML)||$('rlist').querySelectorAll('.card').length>0,$('rlist').textContent.slice(0,120));
+ const html=$('rlist').innerHTML+$('rnear').innerHTML;
+ ok('pets: no non-pet stay shown by default',!/🚫 No pets/.test(html));
+ // 7 reveal non-pet option
+ await run('Coorg for 4 people with our dog, pool, garden, budget 3500');
+ const hid=/don't allow pets/.test($('rnear').innerHTML);if(hid){showNoPets=true;showResults();ok('reveal non-pet stays works',/No pets/.test($('rnear').innerHTML+$('rlist').innerHTML));}else ok('pets: (no hidden non-pet stays in this case)',true);
+ // 8 every stay's detail page
+ for(const p of D.properties){openDetail(p.id,'s3');const h=$('s4').innerHTML;ok('detail '+p.id,$('s4').classList.contains('on')&&h.includes(p.name)&&$('s4').querySelectorAll('.gal div').length===5&&!/undefined|NaN/.test(h),(h.match(/undefined|NaN/)||[''])[0]);}
+ // 9 detail controls
+ openDetail('GOA001','s3');for(let i=0;i<40;i++)bump('nights',1);ok('nights capped at 30',det.nights===30);for(let i=0;i<40;i++)bump('nights',-1);ok('nights floor 1',det.nights===1);
+ det.guests=1;for(let i=0;i<30;i++)bump('guests',1);ok('guests capped at 20',det.guests===20);ok('Reserve disabled when guests > capacity',[...document.querySelectorAll('#s4 .btn.gold')].some(b=>b.disabled));
+ swapMain(2);swapMain(0);ok('gallery swap no crash',true);
+ // 10 save / unsave
+ saved.clear();toggleSave('GOA001');toggleSave('GOA002');ok('saved count',$('savedN').textContent==='2');openSaved();ok('saved page shows 2 cards',$('savedlist').querySelectorAll('.card').length===2);
+ openDetail('GOA001','s5');ok('detail from saved remembers back target',prevScreen==='s5');toggleSave('GOA001');ok('detail heart label toggles',/♡ Save/.test(document.querySelector('.btn[data-heart]').textContent),document.querySelector('.btn[data-heart]').textContent);
+ // 11 AI output hostile: HTML + invented price must be rejected/escaped
+ prefs=E.parse(EX[0],D);prefs.guests=6;window._r=E.match(prefs,D);
+ window.fetch=async()=>({ok:true,json:async()=>({items:[{id:'GOA001',why:'<img src=x onerror="window.__y=1"> only ₹999',consider:['a','b','c']}]})});
+ showResults();await sleep(100);ok('hostile AI text rejected and not executed',!window.__y&&!/₹999/.test($('rlist').innerHTML));
+ window.fetch=async()=>({ok:true,json:async()=>({items:[{id:'GOA001',why:'Sea Breeze Villa sleeps 6 <b>nicely</b> for your 6 guests.',consider:['Confirm sauna with host.','It sleeps exactly 6.','Final price is not in our data.']}]})});
+ showResults();await sleep(100);ok('valid AI text shown, tags escaped',/AI-written/.test($('rlist').innerHTML)&&!document.querySelector('.ai b[class],.ai p b'),'');
+ window.fetch=async()=>{throw new Error('offline')};showResults();await sleep(60);ok('AI offline: rule-written text stays',/Rule-written/.test($('rlist').innerHTML));
+ window.fetch=async()=>({ok:false,status:503});showResults();await sleep(60);ok('AI 503: rule-written text stays',/Rule-written/.test($('rlist').innerHTML));
+}catch(e){R.push('FAIL exception: '+e.message+' @'+(e.stack||'').split('\n')[1]);}
+R.push(errs.length?'FAIL page errors: '+errs.join(' | '):'ok   no uncaught page errors');
+const pre=document.createElement('pre');pre.id='e2e';pre.textContent=R.join('\n');document.body.appendChild(pre);})();

@@ -1,3 +1,5 @@
 .env
 *.key
 _smoke*.html
+_e2e.html
+.vercel

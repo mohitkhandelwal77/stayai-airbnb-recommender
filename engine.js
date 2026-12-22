@@ -18,13 +18,18 @@
   const TYPES = ['Villa','Apartment','Beach House','Studio','Cottage','Homestay','Bungalow'];
 
   function parse(text, data) {
-    const t = ' ' + text.toLowerCase().replace(/[.,!?]/g, m => m === ',' ? ',' : ' ') + ' ';
+    text = String(text || '').slice(0, 2000);
+    const t = ' ' + text.toLowerCase().replace(/[.!?;:]/g, ' ').replace(/,(?!\d{3})/g, ' , ') + ' ';
+    // a term only counts if it is not negated just before it ("no smoking", "don't have pets", "without a pool")
+    const has = syn => syn.some(w => { let i = t.indexOf(w); while (i !== -1) { const pre = t.slice(Math.max(0, i - 24), i); if (!/\b(no|not|without|don'?t|dont|never|nothing|skip|zero)\b[^.,;!?]{0,14}$/.test(pre)) return true; i = t.indexOf(w, i + 1); } return false; });
     const dests = [...new Set(data.properties.map(p => p.destination))];
     const areas = [...new Set(data.properties.map(p => p.area))];
     const p = { destination: null, area: null, guests: null, nights: null, budget: null, budgetKind: null,
       amenities: [], must: [], unsupported: [], stayType: null, pets: false, family: false, notes: [] };
 
-    p.destination = dests.find(d => t.includes(d.toLowerCase())) || (t.includes('bengaluru') ? 'Bangalore' : null);
+    const named = dests.filter(d => t.includes(d.toLowerCase()) || (d === 'Bangalore' && t.includes('bengaluru')));
+    p.destination = named.length === 1 ? named[0] : null;
+    if (named.length > 1) p.notes.push('You mentioned more than one destination (' + named.join(', ') + '), so please pick one');
     p.area = areas.find(a => t.includes(a.toLowerCase())) || null;
     if (p.area && !p.destination) p.destination = data.properties.find(x => x.area === p.area).destination;
 
@@ -34,8 +39,14 @@
     if (!p.guests && (m = t.match(new RegExp(NUMW + '\\s*(people|persons|guests|pax|adults|of us|members)')))) p.guests = num(m[1]);
     if (!p.guests && (m = t.match(new RegExp('we (?:are|\'re)\\s+' + NUMW)))) p.guests = num(m[1]);
     if (!p.guests && (m = t.match(new RegExp('group of\\s+' + NUMW)))) p.guests = num(m[1]);
+    if (!p.guests && (m = t.match(new RegExp('family of\\s+' + NUMW)))) p.guests = num(m[1]);
+    if (!p.guests && (m = t.match(new RegExp(NUMW + '[- ]member')))) p.guests = num(m[1]);
+    if (!p.guests && /\b(couple|honeymoon|me and my (wife|husband|partner|girlfriend|boyfriend|spouse|friend)|my (wife|husband|partner) and i)\b/.test(t)) p.guests = 2;
+    if (!p.guests && /\b(solo|alone|by myself|just me|only me)\b/.test(t)) p.guests = 1;
 
-    if ((m = t.match(new RegExp(NUMW + '\\s*(?:-)?\\s*(nights?|days?)')))) {
+    if ((m = t.match(new RegExp(NUMW + '\\s*(?:-)?\\s*weeks?')))) p.nights = num(m[1]) * 7;
+    else if (/\b(a|one) week\b/.test(t)) p.nights = 7;
+    else if ((m = t.match(new RegExp(NUMW + '\\s*(?:-)?\\s*(nights?|days?)')))) {
       p.nights = num(m[1]);
     } else if (/weekend/.test(t)) p.nights = 2;
 
@@ -55,11 +66,11 @@
       else if (p.budgetKind === 'total' && p.nights) { p.budget = Math.round(p.budget / p.nights); p.budgetKind = 'night'; p.notes.push('Total budget divided by nights'); }
     }
 
-    for (const [label, syn] of Object.entries(AMEN)) if (syn.some(s => t.includes(s))) p.amenities.push(label);
-    for (const [label, syn] of Object.entries(UNSUPPORTED)) if (syn.some(s => t.includes(s))) p.unsupported.push(label);
+    for (const [label, syn] of Object.entries(AMEN)) if (has(syn)) p.amenities.push(label);
+    for (const [label, syn] of Object.entries(UNSUPPORTED)) if (has(syn)) p.unsupported.push(label);
     p.stayType = TYPES.find(x => t.includes(x.toLowerCase())) || (t.includes('house') ? 'Beach House' : null);
-    p.pets = /\b(pet|pets|dog|dogs|cat)\b/.test(t);
-    p.family = /\b(family|kids|children|child|parents|elderly)\b/.test(t);
+    p.pets = has([' pet ', ' pets ', ' dog ', ' dogs ', ' cat ', ' cats ', ' puppy ']);
+    p.family = has([' family ', ' kids ', ' children ', ' child ', ' parents ', ' elderly ', ' toddler ', ' baby ']);
     return p;
   }
 
