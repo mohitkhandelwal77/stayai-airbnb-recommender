@@ -10,3 +10,4 @@ _s*.html
 docs/ad/node_modules/
 docs/ad/audio/
 docs/ad/img/
+docs/ad/out/
