@@ -25,6 +25,12 @@ t('5,000 with comma',()=>assert.equal(P('Goa 4 people budget 5,000 per night').b
 t('5k / 5 thousand / 1 lakh total',()=>{assert.equal(P('Goa budget 5k').budget,5000);assert.equal(P('Goa 2 nights budget 1 lakh total').budget,50000)});
 t('tiny budget ignored (under 500)',()=>assert.equal(P('Goa budget 5').budget,null));
 t('absurd guests count',()=>{const p=P('Goa for 5000 people');const r=E.match(p,D);assert.equal(r.ranked.length,0)});
+t('Jaipur is flagged, not silently swapped for Goa',()=>{const p=P('Looking for a stay in Jaipur for 4 people');assert.equal(p.requestedPlace,'Jaipur');assert.equal(p.destination,null);const r=E.match(p,D);assert.equal(r.ranked.length,0);assert.equal(r.noCoverage,'Jaipur')});
+t('lowercase voice transcript: manali',()=>assert.equal(P('we want to go to manali for 3 days with 5 people').requestedPlace,'Manali'));
+t('unknown capitalised place: Rishikesh-like unseen word',()=>assert.equal(P('Trip to Zanzibar for 3 people').requestedPlace,'Zanzibar'));
+t('known destination wins, no false flag ("from Delhi to Goa")',()=>{const p=P('from Delhi to Goa for 4 people');assert.equal(p.destination,'Goa');assert.equal(p.requestedPlace,null)});
+t('Kodagu = Coorg',()=>assert.equal(P('2 people in Kodagu').destination,'Coorg'));
+t('no place at all -> no false flag',()=>assert.equal(P('4 people budget 5000 pool').requestedPlace,null));
 console.log('ENGINE');
 t('no match gives alternatives or clear empty, never throws',()=>{for(const q of ['Goa 12 people','Coorg 2 people budget 100000 pets','Bangalore 3 people pool','nothing']){const p=P(q);const r=E.match(p,D);assert(Array.isArray(r.ranked)&&Array.isArray(r.alternatives))}});
 t('pets never ranked into matches if not pet friendly',()=>{const p=P('Goa 2 people with our dog');const r=E.match(p,D);assert(r.ranked.length>0&&r.ranked.every(x=>x.s.pet_friendly))});

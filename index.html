@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>StayAI · Tell us your trip, we find the stay</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -59,6 +60,10 @@ textarea:focus{border-color:var(--forest);box-shadow:0 0 0 4px rgba(31,58,50,.1)
 .fgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin-top:18px}.fc{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px;display:flex;flex-direction:column;gap:8px;position:relative}.fc .n{width:34px;height:34px;border-radius:50%;background:var(--forest);color:#fff;display:grid;place-items:center;font-weight:600;font-size:14px}.fc b{font-family:var(--serif);font-size:21px;font-weight:500}.fc p{margin:0;font-size:14.5px;line-height:1.55;color:#3d3a34}.fc small{font-size:12.5px;line-height:1.5;color:var(--mute)}.fc small u{text-decoration:none;font-weight:700;color:var(--forest);text-transform:uppercase;letter-spacing:.08em;font-size:10.5px;margin-right:4px}
 .cmp{display:grid;grid-template-columns:1fr 1.2fr 1.4fr;border:1px solid var(--line);border-radius:24px;overflow:hidden;background:var(--card);margin-top:18px;font-size:14px}.cmp>div{padding:14px 18px;border-top:1px solid var(--line);line-height:1.45}.cmp>.ch{border-top:0;font-weight:700;background:#fff;font-size:12px;letter-spacing:.1em;text-transform:uppercase}.cmp .cl{font-weight:600}.cmp .me{background:#F2F7F3;color:#173d2c}.cmp>.ch.me{background:var(--forest);color:#fff}
 @media(max-width:760px){.cmp{grid-template-columns:1fr}.cmp>.ch{display:none}.cmp .cl{background:#fff;border-top:6px solid var(--cream)}}
+.viewbar{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 0}.mapbox{height:480px;border-radius:28px;overflow:hidden;border:1px solid var(--line);margin-top:14px;background:#e9e4d8;z-index:0}.mapnote{font-size:12.5px;color:var(--mute);margin:8px 4px 0;line-height:1.5}
+.mk{background:var(--forest);color:#fff;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.35)}.mk.alt{background:var(--gold);color:#241c08}.mk.me{background:#2563eb}
+.dists{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:14px 0}.dist{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;font-size:14px}.dist b{font-family:var(--serif);font-size:20px;font-weight:500;display:block}
+.nbr{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.nbr a{text-decoration:none;color:var(--ink);border:1px solid var(--line);background:#fff;border-radius:99px;padding:8px 14px;font-size:13.5px}.nbr a:hover{border-color:var(--ink)}
 .top{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:14px;margin-bottom:6px}
 .sortbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sortbar select{border:1px solid var(--line);border-radius:99px;padding:11px 16px;background:#fff;font-weight:500}
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));gap:22px;margin-top:18px}
@@ -179,6 +184,7 @@ h2.sec{font-size:28px;margin:44px 0 4px}
   <h1 class="h1">Here's what we understood</h1>
   <p class="sub">Fix anything that's off. The AI recommends; you decide.</p>
   <div class="quote" id="quote"></div>
+  <div id="placenote"></div>
   <div class="grid2">
     <div class="field"><label>Destination</label><select id="f_dest"></select></div>
     <div class="field"><label>Guests</label><input id="f_guests" type="number" min="1" max="20"></div>
@@ -203,6 +209,8 @@ h2.sec{font-size:28px;margin:44px 0 4px}
     <div class="sortbar"><select id="sort" onchange="showResults()"><option value="match">Best match</option><option value="price">Lowest price</option></select><button class="btn ghost" onclick="go('s2')">← Change filters</button></div>
   </div>
   <div id="rbanner"></div>
+  <div class="viewbar"><button class="pill ex on" id="vList" onclick="setView('list')">☰ List</button><button class="pill ex" id="vMap" onclick="setView('map')">🗺 Map</button><button class="pill ex" onclick="useMyLocation()">📍 Use my location</button></div>
+  <div id="rmapwrap" hidden><div class="mapbox" id="rmap"></div><p class="mapnote">Pins mark the centre of each stay's <b>area</b>, not its exact address (our dataset has no coordinates). “North Goa” and “South Goa” pins are district centres. Gold pins are near-misses. Map data © OpenStreetMap contributors.</p></div>
   <div class="list" id="rlist"></div>
   <div id="rnear"></div>
 </section>
@@ -218,7 +226,9 @@ h2.sec{font-size:28px;margin:44px 0 4px}
 </main>
 <div class="toast" id="toast"></div>
 
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="data.js"></script>
+<script src="coords.js"></script>
 <script src="engine.js"></script>
 <script src="ai.js"></script>
 <script>
@@ -305,9 +315,16 @@ function fillAreas(){
   const d = $('f_dest').value, areas = [...new Set(D.properties.filter(p=>!d||p.destination===d).map(p=>p.area))];
   $('f_area').innerHTML = '<option value="">Any area</option>' + areas.map(a=>`<option ${a===prefs.area?'selected':''}>${a}</option>`).join('');
 }
-$('f_dest').onchange = () => { prefs.area = null; fillAreas(); petNote(); };
+$('f_dest').onchange = () => { prefs.area = null; fillAreas(); petNote(); placeNote(); };
 $('f_guests').oninput = () => petNote();
 const ALL_AMEN = [...new Set(D.properties.flatMap(p=>p.amenities))].sort();
+function placeNote(){
+  const place = prefs && prefs.requestedPlace, dest = $('f_dest').value, dests = [...new Set(D.properties.map(p=>p.destination))];
+  $('placenote').innerHTML = !place ? '' : !dest
+    ? `<div class="banner warn"><span>📍</span><div><b>We don't have stays in ${esc(place)}.</b> Our sample covers ${dests.join(', ')} only, so we won't guess. Choose one of these, or go back and change your trip.<div style="margin-top:10px">${dests.map(d=>`<span class="pill ex" onclick="pickDest('${d}')">Search ${d} instead</span>`).join('')}</div></div></div>`
+    : `<div class="banner info"><span>📍</span><div>You asked for <b>${esc(place)}</b>, which we don't cover. You chose to search <b>${esc(dest)}</b> instead.</div></div>`;
+}
+function pickDest(d){ $('f_dest').value = d; prefs.area = null; fillAreas(); placeNote(); petNote(); }
 function renderAmen(){
   const extra = [['pets','Pet-friendly required'],['family','Family-friendly required']];
   $('amen').innerHTML = ALL_AMEN.map(a=>`<span class="pill ex ${prefs.must.includes(a)?'must':prefs.amenities.includes(a)?'on':''}" data-a="${a}">${prefs.must.includes(a)?'★ ':''}${a}</span>`).join('') +
@@ -315,7 +332,7 @@ function renderAmen(){
   $('unsup').innerHTML = prefs.unsupported.length ? `<div class="banner warn"><span>⚠️</span><div><b>Heads up:</b> you asked for ${prefs.unsupported.map(u=>`<span class="pill no" style="margin:0 4px">${u}</span>`).join('')}<br>None of our listings publish this, so we can't filter or promise it. We'll show the best fit; ask the host directly.</div></div>` : '';
   const none = !prefs.destination && !prefs.guests && !prefs.budget && !prefs.nights && !prefs.amenities.length && !prefs.must.length;
   $('unsup').innerHTML += (none ? `<div class="banner warn"><span>🤔</span><div><b>We couldn't pick out any trip details.</b> Fill in the fields above, or go back and add a destination, group size and budget.</div></div>` : '') + (prefs.notes||[]).map(n => `<div class="banner info"><span>ℹ️</span><div>${esc(n)}</div></div>`).join('');
-  petNote();
+  placeNote(); petNote();
 }
 /* Pets are a hard requirement. Warn BEFORE searching if the data can't satisfy it. */
 function petNote(){
@@ -343,17 +360,19 @@ const petBlock = x => prefs.pets && (x.block||[]).includes('Not pet friendly');
 function showResults(){
   const r = window._r, by = $('sort').value;
   const ranked = [...r.ranked]; if (by === 'price') ranked.sort((x,y)=>x.s.nightly_price_inr-y.s.nightly_price_inr);
+  if (by === 'near' && userPos) ranked.sort((x,y)=>(distFromUser(x.s)??1e9)-(distFromUser(y.s)??1e9));
   const bits = [prefs.destination||'Anywhere', prefs.guests&&prefs.guests+' guests', prefs.nights&&prefs.nights+' nights', prefs.budget&&'≤ '+E.inr(prefs.budget)+'/night', prefs.stayType, ...prefs.must.map(m=>'★ '+m), prefs.pets&&'Pets', prefs.family&&'Family'].filter(Boolean);
-  $('rtitle').textContent = ranked.length ? `${ranked.length} stay${ranked.length>1?'s':''} match` : 'No exact match';
+  $('rtitle').textContent = r.noCoverage ? `No stays in ${r.noCoverage}` : ranked.length ? `${ranked.length} stay${ranked.length>1?'s':''} match` : 'No exact match';
   $('rsub').textContent = bits.join(' · ') + ` · ${r.excluded.length} hidden (wrong place or too small)`;
-  $('rbanner').innerHTML = r.unsupported.length ? `<div class="banner warn"><span>⚠️</span><div>Not available in our data: <b>${r.unsupported.join(', ')}</b>. Results below ignore these. Confirm with the host before booking.</div></div>` : '';
+  $('rbanner').innerHTML = (prefs.requestedPlace && prefs.destination ? `<div class="banner info"><span>📍</span><div>You asked for <b>${esc(prefs.requestedPlace)}</b>, which we don't cover. These are stays in <b>${esc(prefs.destination)}</b>, as you chose.</div></div>` : '') + (r.unsupported.length ? `<div class="banner warn"><span>⚠️</span><div>Not available in our data: <b>${r.unsupported.join(', ')}</b>. Results below ignore these. Confirm with the host before booking.</div></div>` : '');
   const hiddenNoPet = r.alternatives.filter(petBlock).length;
   const altsAll = showNoPets ? r.alternatives : r.alternatives.filter(x=>!petBlock(x)), alts = altsAll.slice(0,3);
   [...ranked, ...alts].forEach(x => recs[x.s.id] = x);
   const why = [], small = r.excluded.filter(x=>x.reason.startsWith('Sleeps')).length, other = r.excluded.filter(x=>x.reason==='Different destination').length;
   if (small) why.push(`${small} stay(s) in ${prefs.destination||'the dataset'} are too small for ${prefs.guests} guests`); if (other) why.push(`${other} are in other destinations`);
   let msg;
-  if (prefs.pets) {
+  if (r.noCoverage) msg = `Our sample data covers ${[...new Set(D.properties.map(p=>p.destination))].join(', ')}. We don't have any stays in ${esc(r.noCoverage)}, and we won't show somewhere else as if it were a match. Pick one of our destinations to continue.`;
+  else if (prefs.pets) {
     const petStays = D.properties.filter(p=>(!prefs.destination||p.destination===prefs.destination)&&p.pet_friendly), where = prefs.destination||'our dataset';
     const petAlts = r.alternatives.filter(x=>x.s.pet_friendly), tooSmall = petStays.filter(p=>prefs.guests&&p.capacity<prefs.guests).length;
     const overB = petAlts.filter(x=>x.over).length, lackM = petAlts.filter(x=>(x.block||[]).some(b=>b.startsWith('Missing must-have'))).length;
@@ -363,10 +382,13 @@ function showResults(){
   } else msg = alts.length ? 'We searched all 12 stays in our sample data. None satisfies every filter at once, but these come close. See what stops each one below.'
       : 'We searched all 12 stays in our sample data and none can host this trip' + (why.length ? ' (' + why.join('; ') + ')' : '') + '. Try another destination or fewer guests.';
   $('rlist').innerHTML = ranked.length ? ranked.map((x,i)=>card(x,by==='match'?i+1:null)).join('') :
-    `<div class="empty" style="grid-column:1/-1"><div class="ico" style="margin:0 auto 14px;width:52px;height:52px">${ic('spark')}</div><h3>${prefs.pets?'No pet-friendly stay matches':'No stays match all of your requirements'}</h3><p class="hint" style="max-width:560px;margin:10px auto 18px;font-size:15px">${msg}</p><button class="btn" onclick="go('s2')">Change my filters</button></div>`;
+    `<div class="empty" style="grid-column:1/-1"><div class="ico" style="margin:0 auto 14px;width:52px;height:52px">${ic('spark')}</div><h3>${r.noCoverage?`We don't have stays in ${esc(r.noCoverage)}`:prefs.pets?'No pet-friendly stay matches':'No stays match all of your requirements'}</h3><p class="hint" style="max-width:560px;margin:10px auto 18px;font-size:15px">${msg}</p><button class="btn" onclick="go('s2')">${r.noCoverage?'Choose another destination':'Change my filters'}</button></div>`;
   $('rnear').innerHTML = (alts.length ? `<h2 class="sec">${ranked.length ? 'Also worth a look: close, but not a full match' : (prefs.pets?'Closest pet-friendly options':'Closest alternatives')}</h2><div class="hint">These pass your destination and group size but miss a requirement. We tell you exactly which one.</div><div class="list">${alts.map(x=>card(x,null)).join('')}</div>` : '')
    + (hiddenNoPet && !showNoPets ? `<div class="lite">🐾 ${hiddenNoPet} stay${hiddenNoPet>1?'s':''} that don't allow pets ${hiddenNoPet>1?'are':'is'} hidden. <a onclick="showNoPets=true;showResults()">Show ${hiddenNoPet>1?'them':'it'} anyway</a> (you would need pet care elsewhere).</div>` : '')
    + (showNoPets && hiddenNoPet ? `<div class="lite">Showing stays that don't allow pets. <a onclick="showNoPets=false;showResults()">Hide them again</a></div>` : '');
+  window._shown = { ranked, alts };
+  if (userPos && !$('sort').querySelector('option[value=near]')) $('sort').insertAdjacentHTML('beforeend','<option value="near">Nearest to me</option>');
+  setView(viewMode, true);
   loadAI([...ranked, ...alts]);
 }
 
@@ -387,7 +409,7 @@ function card(x, rank){
     <div class="cb">
       <div class="loc">${s.area} · ${s.destination}</div>
       <div class="ttl"><h3 onclick="openDetail('${s.id}','${curScreen==='s5'?'s5':'s3'}')">${s.name}</h3><span class="score ${x.alt?'low':''}">${x.alt?(x.over&&!(x.block||[]).length?'+'+E.inr(x.over)+' over budget':'Not a full match'):x.score+'% match'}</span></div>
-      <div class="specs"><span>${ic('users')}Sleeps ${s.capacity}</span><span>${ic('home')}${s.stay_type}</span>${s.pet_friendly?'<span>🐾 Pets ok</span>':'<span>🚫 No pets</span>'}${s.family_friendly?'<span>👨‍👩‍👧 Family friendly</span>':''}</div>
+      <div class="specs"><span>${ic('users')}Sleeps ${s.capacity}</span><span>${ic('home')}${s.stay_type}</span>${s.pet_friendly?'<span>🐾 Pets ok</span>':'<span>🚫 No pets</span>'}${s.family_friendly?'<span>👨‍👩‍👧 Family friendly</span>':''}${distFromUser(s)!=null?`<span>📍 ~${Math.round(distFromUser(s))} km from you</span>`:''}</div>
       <div class="amen">${s.amenities.map(a=>`<span class="am ${asked.includes(a)?'hit':''}">${ic(a)}${a}</span>`).join('')}</div>
       ${x.note?`<div class="altnote">${x.note}</div>`:''}
       <div class="ai" data-ai="${s.id}">${aiHTML(t)}</div>
@@ -420,7 +442,7 @@ function renderDetail(){
      <div class="sec2"><h3>About this stay</h3><p style="margin:0;line-height:1.65;color:#3d3a34">${about}</p><p class="hint" style="margin-top:10px">Written only from the listing's data fields. Host descriptions, bedroom layout and house rules aren't in our dataset.</p></div>
      <div class="sec2"><h3>What this place offers</h3><div class="atiles">${s.amenities.map(a=>`<div class="atile"><div class="ico">${ic(a)}</div>${a}</div>`).join('')}</div></div>
      <div class="sec2" id="detail-ai"><div class="ai" data-ai="${s.id}" style="border-radius:22px">${aiHTML(t)}</div></div>
-     <div class="sec2"><h3>Where</h3><p style="margin:0;color:#3d3a34">${s.area}, ${s.destination}. Map and travel times aren't part of this prototype.</p></div>
+     <div class="sec2"><h3>Where</h3><div class="mapbox" id="dmap" style="height:340px"></div><p class="mapnote">The pin marks the ${(areaPos(s)||{}).precision==='region'?'centre of the <b>'+s.area+'</b> region (a wide area)':'centre of <b>'+s.area+'</b>'}, not the property's exact address, which our dataset doesn't include. Map data © OpenStreetMap contributors.</p>${whereHTML(s)}</div>
      <div class="sec2"><p class="hint" style="margin:0">No star ratings, reviews or availability are shown because this fictional dataset has none, and we won't make them up. Gallery photos are illustrative stock images, not photos of this property.</p></div>
    </div>
    <aside class="book">
@@ -433,10 +455,65 @@ function renderDetail(){
      <button class="btn gold" style="width:100%;justify-content:center;margin-top:16px" ${fits?'':'disabled'} onclick="toast('Booking is coming soon. This prototype only recommends stays.')">Reserve →</button>
      <p class="hint" style="text-align:center;margin:10px 0 0">You won't be charged. No payments in this prototype.</p>
    </aside></div>`;
+  setTimeout(() => initDetailMap(s), 0);
 }
 function bump(k, d){ det[k] = Math.min(k === 'nights' ? 30 : 20, Math.max(1, det[k] + d)); renderDetail(); }
 function swapMain(i){ if (!i) return; const s = D.properties.find(p=>p.id===det.id), g = gallery(s); [g[0], g[i]] = [g[i], g[0]];
   const box = document.querySelectorAll('.gal div'); box.forEach((el,k)=>{ el.style.cssText = bgOf(s, g[k], k?600:1200, false); }); }
+/* ---------- Maps & distances (areas only; straight-line km, not driving time) ---------- */
+let userPos = null, viewMode = 'list', rmap = null, dmap = null;
+const areaPos = s => (window.AREA_COORDS || {})[s.destination + '|' + s.area];
+const distFromUser = s => { const c = areaPos(s); return userPos && c ? kmBetween(userPos, c) : null; };
+const gmaps = {
+  open: s => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(s.area + ', ' + s.destination + ', India'),
+  dir: s => 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(s.area + ', ' + s.destination + ', India'),
+  near: (s, what) => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(what + ' near ' + s.area + ' ' + s.destination)
+};
+function whereHTML(s){
+  const c = areaPos(s), hubs = (window.HUBS || {})[s.destination] || [];
+  const rows = c ? hubs.map(h => `<div class="dist"><b>~${Math.round(kmBetween(c, h))} km</b>${esc(h.name)}</div>`) : [];
+  if (userPos && c) rows.unshift(`<div class="dist"><b>~${Math.round(kmBetween(userPos, c))} km</b>from your location</div>`);
+  return (rows.length ? `<div class="dists">${rows.join('')}</div><p class="mapnote" style="margin-top:-4px">Straight-line distances from the centre of ${esc(s.area)}, not driving time or exact address.${userPos?'':' <a href="#" onclick="useMyLocation();return false" style="color:var(--forest);font-weight:600">Add distance from my location</a>'}</p>` : '') +
+    `<div class="nbr"><a target="_blank" rel="noopener" href="${gmaps.open(s)}">Open in Google Maps ↗</a><a target="_blank" rel="noopener" href="${gmaps.dir(s)}">Directions ↗</a><a target="_blank" rel="noopener" href="${gmaps.near(s,'restaurants')}">Restaurants nearby ↗</a><a target="_blank" rel="noopener" href="${gmaps.near(s,'beaches')}">Beaches nearby ↗</a><a target="_blank" rel="noopener" href="${gmaps.near(s,'pharmacy')}">Pharmacy ↗</a><a target="_blank" rel="noopener" href="${gmaps.near(s,'ATM')}">ATM ↗</a></div>`;
+}
+function baseMap(el){
+  if (!window.L) { el.innerHTML = '<div style="padding:30px;color:#76716a">The map could not load (no connection). The Google Maps links still work.</div>'; return null; }
+  el.innerHTML = ''; const m = L.map(el, { scrollWheelZoom: false });
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap contributors' }).addTo(m); return m;
+}
+function initDetailMap(s){
+  const el = $('dmap'), c = areaPos(s); if (!el) return; if (dmap) { try { dmap.remove(); } catch (e) {} dmap = null; }
+  if (!c) { el.innerHTML = '<div style="padding:30px;color:#76716a">No map position for this area.</div>'; return; }
+  dmap = baseMap(el); if (!dmap) return;
+  const pts = [[c.lat, c.lng]]; L.marker([c.lat, c.lng]).addTo(dmap).bindPopup('<b>' + esc(s.name) + '</b><br>' + esc(s.area));
+  L.circle([c.lat, c.lng], { radius: c.precision === 'region' ? 12000 : 1500, color: '#1F3A32', weight: 1, fillOpacity: .08 }).addTo(dmap);
+  ((window.HUBS || {})[s.destination] || []).forEach(h => { pts.push([h.lat, h.lng]); L.circleMarker([h.lat, h.lng], { radius: 6, color: '#C9A24B', fillOpacity: .9 }).addTo(dmap).bindTooltip(h.name); });
+  if (userPos) { pts.push([userPos.lat, userPos.lng]); L.circleMarker([userPos.lat, userPos.lng], { radius: 7, color: '#2563eb', fillOpacity: 1 }).addTo(dmap).bindTooltip('You'); }
+  dmap.fitBounds(pts, { padding: [40, 40], maxZoom: 13 });
+}
+function setView(mode, quiet){
+  viewMode = mode; $('vList').classList.toggle('on', mode === 'list'); $('vMap').classList.toggle('on', mode === 'map');
+  $('rmapwrap').hidden = mode !== 'map'; $('rlist').hidden = $('rnear').hidden = mode === 'map';
+  if (mode === 'map') renderResultsMap();
+}
+function renderResultsMap(){
+  const sh = window._shown || { ranked: [], alts: [] }, el = $('rmap'); if (rmap) { try { rmap.remove(); } catch (e) {} rmap = null; }
+  const items = [...sh.ranked.map((x, i) => ({ x, n: i + 1, alt: false })), ...sh.alts.map(x => ({ x, n: '!', alt: true }))].filter(i => areaPos(i.x.s));
+  rmap = baseMap(el); if (!rmap) return;
+  if (!items.length) { el.insertAdjacentHTML('beforeend', '<div style="position:absolute;inset:0;display:grid;place-items:center;z-index:500;color:#76716a;background:#f6f1e8">No stays to show on the map.</div>'); rmap.setView([15.4, 74], 8); return; }
+  const pts = [];
+  items.forEach(({ x, n, alt }) => { const c = areaPos(x.s), jitter = (Math.abs(x.s.id.charCodeAt(x.s.id.length - 1)) % 5 - 2) * 0.004; pts.push([c.lat + jitter, c.lng + jitter]);
+    L.marker([c.lat + jitter, c.lng + jitter], { icon: L.divIcon({ className: '', html: '<div class="mk ' + (alt ? 'alt' : '') + '">' + n + '</div>', iconSize: [30, 30], iconAnchor: [15, 15] }) }).addTo(rmap)
+      .bindPopup('<b>' + esc(x.s.name) + '</b><br>' + esc(x.s.area) + ' · ' + E.inr(x.s.nightly_price_inr) + '/night' + (distFromUser(x.s) != null ? '<br>~' + Math.round(distFromUser(x.s)) + ' km from you' : '') + '<br><a href="#" onclick="openDetail(\'' + x.s.id + '\',\'s3\');return false">View stay →</a>'); });
+  if (userPos) { pts.push([userPos.lat, userPos.lng]); L.marker([userPos.lat, userPos.lng], { icon: L.divIcon({ className: '', html: '<div class="mk me">You</div>', iconSize: [30, 30], iconAnchor: [15, 15] }) }).addTo(rmap); }
+  rmap.fitBounds(pts, { padding: [50, 50], maxZoom: 12 }); setTimeout(() => rmap.invalidateSize(), 50);
+}
+function useMyLocation(){
+  if (!navigator.geolocation) { toast("Location isn't available in this browser."); return; }
+  navigator.geolocation.getCurrentPosition(p => { userPos = { lat: p.coords.latitude, lng: p.coords.longitude }; toast('Got it. Distances are straight-line km from you (stays only in your browser).');
+    if (window._r && $('s3').classList.contains('on')) showResults(); if (det && $('s4').classList.contains('on')) renderDetail(); },
+    () => toast('Location blocked or unavailable. Allow it in the address bar to see distances.'), { timeout: 8000, maximumAge: 600000 });
+}
 function openSaved(){
   const ids = [...saved]; $('savedlist').innerHTML = ids.length ? ids.map(id => D.properties.find(p=>p.id===id)).filter(Boolean).map(p => card(pseudoRec(p), null)).join('') :
     `<div class="empty" style="grid-column:1/-1"><h3>Nothing saved yet</h3><p class="hint">Tap ♡ on any stay to keep it here.</p><button class="btn" onclick="go('s1')">Start a search</button></div>`;

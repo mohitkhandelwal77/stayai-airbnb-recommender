@@ -15,7 +15,9 @@
     'Smoking room': ['smoking','smoke','smoker'], 'Jacuzzi': ['jacuzzi','hot tub'], 'Sauna': ['sauna','steam room'],
     'Gym': ['gym'], 'Air conditioning': ['air condition',' ac ','a/c'], 'Bar / party space': ['party','bar ']
   };
-  const TYPES = ['Villa','Apartment','Beach House','Studio','Cottage','Homestay','Bungalow'];
+  // Places a traveller may name that are NOT in our data. Used only to flag "we don't cover that" (never to recommend).
+const OTHER_PLACES = ['jaipur','udaipur','jodhpur','jaisalmer','pushkar','new delhi','delhi','mumbai','pune','kolkata','chennai','hyderabad','ahmedabad','manali','shimla','kasol','rishikesh','haridwar','dehradun','mussoorie','nainital','leh','ladakh','srinagar','kashmir','darjeeling','gangtok','sikkim','shillong','varanasi','agra','amritsar','chandigarh','kerala','munnar','alleppey','alappuzha','kochi','cochin','wayanad','kovalam','varkala','ooty','kodaikanal','pondicherry','puducherry','mysore','mysuru','hampi','gokarna','chikmagalur','chikkamagaluru','coimbatore','madurai','andaman','lakshadweep','bali','dubai','singapore','bangkok','phuket','london','paris','maldives','thailand','nepal','kathmandu','sri lanka','colombo','tokyo','new york','kutch','lonavala','mahabaleshwar','alibaug','nashik','mount abu','khajuraho','bhopal','indore','ranthambore','jim corbett','gulmarg','pahalgam','spiti','dharamshala','mcleodganj','kullu','auli','rameswaram','tirupati','visakhapatnam','vizag','bhubaneswar','puri','konark','jaipur city','ranikhet','almora','lansdowne','kanyakumari','mahabalipuram','hubli','mangalore','mangaluru','udupi','murudeshwar','belgaum','belagavi','dandeli'];
+const TYPES = ['Villa','Apartment','Beach House','Studio','Cottage','Homestay','Bungalow'];
 
   function parse(text, data) {
     text = String(text || '').slice(0, 2000);
@@ -29,6 +31,17 @@
 
     const named = dests.filter(d => t.includes(d.toLowerCase()) || (d === 'Bangalore' && t.includes('bengaluru')));
     p.destination = named.length === 1 ? named[0] : null;
+    if (!named.length && /\bkodagu\b/.test(t)) p.destination = 'Coorg';
+    p.requestedPlace = null;
+    if (!p.destination && !named.length) {
+      const hit = OTHER_PLACES.filter(pl => new RegExp('\\b' + pl + '\\b').test(t)).sort((a, b) => b.length - a.length)[0];
+      if (hit) p.requestedPlace = hit.replace(/\b\w/g, c => c.toUpperCase());
+      else { // unknown capitalised place after "to / in / visit" in the original text
+        const m2 = text.match(/\b(?:to|in|at|visit(?:ing)?|near|around)\s+([A-Z][a-z]{3,}(?:\s[A-Z][a-z]+)?)/);
+        const stop = /^(Next|This|Last|Hotel|Villa|Hi|Hello|Please|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|January|February|March|April|June|July|August|September|October|November|December|India|North|South|East|West)\b/;
+        if (m2 && !stop.test(m2[1])) p.requestedPlace = m2[1];
+      }
+    }
     if (named.length > 1) p.notes.push('You mentioned more than one destination (' + named.join(', ') + '), so please pick one');
     p.area = areas.find(a => t.includes(a.toLowerCase())) || null;
     if (p.area && !p.destination) p.destination = data.properties.find(x => x.area === p.area).destination;
@@ -78,6 +91,9 @@
 
   function match(prefs, data) {
     const all = data.properties;
+    if (prefs.requestedPlace && !prefs.destination) { // a place we do not cover: recommend nothing, say so
+      return { ranked: [], nearMiss: [], excluded: all.map(s => ({ s, reason: 'Different destination' })), blocked: [], alternatives: [], unsupported: prefs.unsupported || [], noCoverage: prefs.requestedPlace };
+    }
     const out = { ranked: [], nearMiss: [], excluded: [], blocked: [] };
     for (const s of all) {
       const why = [], miss = [], block = [];

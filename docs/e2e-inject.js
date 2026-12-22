@@ -39,6 +39,28 @@ try{
  showResults();await sleep(100);ok('valid AI text shown, tags escaped',/AI-written/.test($('rlist').innerHTML)&&!document.querySelector('.ai b[class],.ai p b'),'');
  window.fetch=async()=>{throw new Error('offline')};showResults();await sleep(60);ok('AI offline: rule-written text stays',/Rule-written/.test($('rlist').innerHTML));
  window.fetch=async()=>({ok:false,status:503});showResults();await sleep(60);ok('AI 503: rule-written text stays',/Rule-written/.test($('rlist').innerHTML));
+
+ // 12 unknown destination (Jaipur) is flagged up front and never swapped silently
+ $('txt').value='Looking for a stay in Jaipur for 4 people next week';sync();$('go1').click();
+ ok('Jaipur: flagged on the confirm screen',/don.t have stays in Jaipur/.test($('placenote').innerHTML),$('placenote').innerHTML.slice(0,80));
+ $('go2').click();ok('Jaipur: results say no stays in Jaipur',/No stays in Jaipur/.test($('rtitle').textContent)&&$('rlist').querySelectorAll('.card').length===0,$('rtitle').textContent);
+ ok('Jaipur: empty state has a clear message',/We don.t have stays in Jaipur/.test($('rlist').innerHTML));
+ go('s2');pickDest('Goa');ok('Jaipur: user can explicitly choose Goa instead',/chose to search/.test($('placenote').innerHTML));
+ $('go2').click();ok('Jaipur->Goa: shows Goa stays with a disclosure banner',$('rlist').querySelectorAll('.card').length>0&&/which we don.t cover/.test($('rbanner').innerHTML));
+ // 13 map view
+ $('txt').value=EX[0];sync();$('go1').click();$('go2').click();await sleep(50);
+ const hasL=!!window.L;ok('Leaflet library loaded',hasL);
+ if(hasL){setView('map');await sleep(300);ok('map view shows pins',$('rmapwrap').hidden===false&&document.querySelectorAll('#rmap .mk').length>=2,document.querySelectorAll('#rmap .mk').length+' pins');
+  ok('list hidden in map view',$('rlist').hidden===true);setView('list');ok('back to list view',$('rlist').hidden===false&&$('rmapwrap').hidden===true);
+  openDetail('GOA001','s3');await sleep(300);ok('detail page has a real map',!!document.querySelector('#dmap.leaflet-container'));}
+ openDetail('GOA001','s3');ok('detail: Google Maps links present',/google\.com\/maps\/search/.test($('s4').innerHTML)&&/Directions/.test($('s4').innerHTML));
+ ok('detail: airport distances shown with honest label',/km<\/b>Dabolim/.test($('s4').innerHTML)&&/Straight-line/.test($('s4').innerHTML));
+ ok('detail: says pin is area centre, not exact address',/not the property.s exact address/.test($('s4').innerHTML));
+ // 14 location (stubbed) -> distance chips + nearest sort
+ Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition:(okf)=>okf({coords:{latitude:15.50,longitude:73.80}})},configurable:true});
+ go('s3');useMyLocation();await sleep(100);ok('location: distance chips on cards',/km from you/.test($('rlist').innerHTML));
+ ok('location: "Nearest to me" sort offered',!!$('sort').querySelector('option[value=near]'));$('sort').value='near';showResults();ok('nearest sort renders',$('rlist').querySelectorAll('.card').length>0);
+ openDetail('GOA001','s3');ok('detail: distance from your location',/from your location/.test($('s4').innerHTML));
 }catch(e){R.push('FAIL exception: '+e.message+' @'+(e.stack||'').split('\n')[1]);}
 R.push(errs.length?'FAIL page errors: '+errs.join(' | '):'ok   no uncaught page errors');
 const pre=document.createElement('pre');pre.id='e2e';pre.textContent=R.join('\n');document.body.appendChild(pre);})();
