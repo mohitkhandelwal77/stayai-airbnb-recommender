@@ -23,7 +23,7 @@
   /* ---------- CTAs ---------- */
   const toTalk = () => { $('talk').scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); setTimeout(() => $('txt').focus({ preventScroll: true }), RM ? 0 : 600); };
   $('ctaTry').onclick = toTalk; $('ctaTry2').onclick = () => { window.scrollTo({ top: 0, behavior: RM ? 'auto' : 'smooth' }); setTimeout(toTalk, RM ? 0 : 450); };
-  $('ctaWatch').onclick = () => { $('wt').scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); setTimeout(() => WT.start(), RM ? 0 : 700); };
+  $('ctaWatch').onclick = () => { const v = $('adv'); v.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'center' }); v.muted = false; v.play().catch(() => {}); };
 
   /* ---------- real numbers from the dataset ---------- */
   const props = D.properties, dests = [...new Set(props.map(p => p.destination))];
@@ -65,6 +65,7 @@
     $('txt').value = `Two of us going to ${d} for 3 nights, budget around ₹${bud.toLocaleString('en-IN')} a night.`; sync(); toTalk();
   };
 
+  if (document.getElementById('wt')) {
   /* ---------- walkthrough player ---------- */
   const CANCEL = { cancel: true };
   const stage = $('wtStage'), cur = $('wtCur'), wt = $('wt');
@@ -195,6 +196,7 @@
   })();
   window.WT = WT;
   if (!ready) $('wt').style.display = 'none';
+  }
 
   /* ---------- photo lightbox ---------- */
   const lb = $('lb'); let lbG = [], lbI = 0, lbOpener = null;

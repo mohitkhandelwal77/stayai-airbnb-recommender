@@ -277,10 +277,10 @@ html,body{overflow-x:hidden}.fgrid{grid-template-columns:repeat(auto-fit,minmax(
 <section class="screen on" id="s1">
   <div class="hero"><video class="hvid" id="hvid" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" poster="https://images.unsplash.com/photo-1670589953882-b94c9cb380f5?auto=format&fit=crop&w=1600&q=70"><source src="assets/hero.mp4" type="video/mp4"></video><span class="blob b1"></span><span class="blob b2"></span>
     <div class="hcopy">
-      <div class="eyebrow" style="color:#E8CE88"><span id="heroDests">Curated stays</span></div>
+      <div class="eyebrow heb"><span id="heroDests">Curated stays</span></div>
       <h1 style="margin-top:10px">Describe the trip.<br>Get stays that <em>actually fit</em>.</h1>
       <p>Say it like you'd tell a friend. StayAI turns one sentence into filters, ranks listings with rules you can read, and uses AI only to explain why.</p>
-      <div class="hcta"><button class="btn" id="ctaTry">Start talking <span>→</span></button><button class="btn ghostw" id="ctaWatch">▶ Watch it work · 40 sec</button></div>
+      <div class="hcta"><button class="btn" id="ctaTry">Start talking <span>→</span></button><button class="btn ghostw" id="ctaWatch">▶ Watch the film · 38 sec</button></div>
       <div class="hcred">Background footage: Pexels.</div>
     </div>
     <div class="hchips"><span class="gl">🎙 Speak it naturally</span><span class="gl">🧠 Rules rank · AI explains</span><span class="gl">🗺 Map + travel times</span></div>
@@ -299,27 +299,15 @@ html,body{overflow-x:hidden}.fgrid{grid-template-columns:repeat(auto-fit,minmax(
   <p class="hint" style="margin:26px 4px 10px">Try an example</p>
   <div id="examples"></div>
 
+  <div class="filmhd" id="film"><div><div class="eyebrow">The film · 38 sec</div><h2>See StayAI in 38 seconds</h2><p class="sub">One trip, start to finish: say it, get a ranked shortlist, see why each stay fits. Turn the sound on.</p></div><a class="btn dl" href="assets/stayai-ad.mp4" download="StayAI-film.mp4">⬇ Download the film <small>MP4 · 18 MB</small></a></div>
+  <div class="adv"><video id="adv" controls playsinline preload="metadata" src="assets/stayai-ad.mp4#t=1.5" aria-label="StayAI film, 38 seconds, with voice-over and music"></video></div>
+
   <div class="stats rv" id="stats">
     <div class="stat"><b data-to="0" id="stStays">0</b><span>curated stays to compare</span></div>
     <div class="stat"><b data-to="0" id="stDests">0</b><span>destinations, <span id="stAreas"></span> neighbourhoods mapped</span></div>
     <div class="stat"><b data-to="3">0</b><span>ways to get there compared: flight, car, bike</span></div>
     <div class="stat"><b data-to="0">0</b><span>rankings decided by AI. Rules rank, AI only explains.</span></div>
   </div>
-
-  <div class="sh" id="watch"><div class="eyebrow">See it in action</div><h2>Watch one trip become a shortlist</h2>
-    <p class="sub">A replay of a real run. Results, prices and gaps come from the same engine as the app. Travel times are estimates, labelled as such.</p></div>
-  <div class="wt rv" id="wt" aria-label="StayAI walkthrough">
-    <div class="wt-bar"><i></i><i></i><i></i><span class="wt-url">stayai · live walkthrough</span><span class="wt-badge" id="wtBadge">▶ 43 sec</span></div>
-    <div class="wt-stage" id="wtStage"><div class="wt-cur" id="wtCur"><svg viewBox="0 0 24 24"><path d="M4 2l15 9-6.5 1.5L9.5 19z" fill="#1C1B19" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
-      <div class="wt-play" id="wtPlayOv"><button id="wtStart"><i>▶</i> Play with sound</button></div></div>
-    <div class="wt-prog" id="wtBar" role="slider" aria-label="Walkthrough position" tabindex="0"><i id="wtP"></i><b id="wtK"></b></div><div class="wt-time"><span id="wtTime">0:00</span><span id="wtTot"></span></div>
-    <div class="wt-cap"><div class="wt-steps" id="wtSteps"><button data-i="0" aria-label="Scene 1">1</button><button data-i="1" aria-label="Scene 2">2</button><button data-i="2" aria-label="Scene 3">3</button><button data-i="3" aria-label="Scene 4">4</button><button data-i="4" aria-label="Scene 5">5</button><button data-i="5" aria-label="Scene 6">✓</button></div>
-      <div class="wt-line"><b id="wtT">Say the trip</b><span id="wtD">One sentence, spoken or typed.</span></div>
-      <div class="wt-ctl"><button id="wtPrev" aria-label="Previous scene" title="Previous scene">⏮</button><button id="wtPause" class="main" aria-label="Play or pause" title="Play / pause">▶</button><button id="wtNext" aria-label="Next scene" title="Next scene">⏭</button><button id="wtSpd" class="txt" aria-label="Playback speed" title="Speed">1×</button><button id="wtSnd" aria-label="Toggle sound" aria-pressed="true" title="Sound">🔊</button><button id="wtFs" aria-label="Full screen" title="Full screen">⛶</button><button id="wtRe" aria-label="Restart" title="Restart">⟲</button></div></div>
-  </div>
-
-  <div class="sh" id="film"><div class="eyebrow">The film</div><h2>StayAI in 38 seconds</h2><p class="sub">The launch spot, with sound. Tap full screen for the best view.</p></div>
-  <div class="adv"><video id="adv" controls playsinline preload="metadata" src="assets/stayai-ad.mp4#t=1.5" aria-label="StayAI launch film, 38 seconds, with voice-over and music"></video><a class="adl" href="assets/stayai-ad.mp4" download="StayAI-ad.mp4">Download the film (MP4, 18 MB)</a></div>
 
   <div class="sh"><div class="eyebrow">How it works</div><h2>Three steps. About thirty seconds.</h2><p class="sub">No ten-field form. No filter maze. You talk, you confirm, you compare.</p></div>
   <div class="hw3">
@@ -825,7 +813,7 @@ function openSaved(){
 }
 </script>
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer"><div class="lb-top"><div><b id="lbT"></b><small id="lbS">Illustrative stock photo, not this property</small></div><button class="lb-x" id="lbX" aria-label="Close">✕</button></div><div class="lb-main" id="lbM"><button class="lb-nav lb-prev" id="lbP" aria-label="Previous">‹</button><img id="lbI" alt=""><button class="lb-nav lb-next" id="lbN" aria-label="Next">›</button></div><div class="lb-th" id="lbH"></div></div>
-<script src="sound.js"></script>
+
 <script src="landing.js"></script>
 </body>
 </html>

@@ -30,9 +30,9 @@ try{
  swapMain(2);swapMain(0);ok('gallery swap no crash',true);
  ok('every stay has 6-8 unique photos',D.properties.every(p=>{const g=gallery(p);return g.length>=6&&g.length<=8&&new Set(g).size===g.length}),D.properties.map(p=>p.id+':'+gallery(p).length).join(' '));
  openDetail('GOA001','s3');openLB(2);ok('lightbox opens on photo 3',$('lb').classList.contains('on')&&/3 \/ /.test($('lbT').textContent),$('lbT').textContent);$('lbN').click();ok('lightbox next',/4 \/ /.test($('lbT').textContent));document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));ok('lightbox closes on Escape',!$('lb').classList.contains('on'));
- ok('landing: walkthrough player, 7 bento cards, destinations, hero video',!!$('wt')&&document.querySelectorAll('.bc').length===7&&document.querySelectorAll('#dgrid .dt').length===7&&!!$('hvid'));
+ ok('landing: 38s film player (walkthrough removed), 7 bento cards, destinations, hero video',!!$('adv')&&!$('wt')&&document.querySelectorAll('.bc').length===7&&document.querySelectorAll('#dgrid .dt').length===7&&!!$('hvid'));
  ok('landing: walkthrough uses real engine numbers',/\b2 in budget/.test($('vFun').textContent)||/in budget/.test($('vFun').textContent),$('vFun').textContent);
- $('wtSteps').children[2].click();await sleep(300);ok('walkthrough step jump renders a scene',!!document.querySelector('#wtStage .wt-scene'));
+ ok('film sits above the fold sections, download link present',!!document.querySelector('a.dl[download]')&&$('film').compareDocumentPosition(document.querySelector('.hw3'))===4);
  // 10 save / unsave
  saved.clear();toggleSave('GOA001');toggleSave('GOA002');ok('saved count',$('savedN').textContent==='2');openSaved();ok('saved page shows 2 cards',$('savedlist').querySelectorAll('.card').length===2);
  openDetail('GOA001','s5');ok('detail from saved remembers back target',prevScreen==='s5');toggleSave('GOA001');ok('detail heart label toggles',/♡ Save/.test(document.querySelector('.btn[data-heart]').textContent),document.querySelector('.btn[data-heart]').textContent);
