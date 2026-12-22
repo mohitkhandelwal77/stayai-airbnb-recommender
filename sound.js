@@ -46,14 +46,14 @@
   S.fade = function () { if (!S.ctx || !S.playing) return; S.master.gain.setTargetAtTime(0, S.ctx.currentTime, .9); setTimeout(() => { clearInterval(S.timer); S.playing = false; }, 3000); };
   S.duck = d => { if (S.ctx && S.playing) S.master.gain.setTargetAtTime(d ? .2 : .5, S.ctx.currentTime, .25); };
   S.say = function (i) {
-    if (!S.on || !synth) return; synth.cancel(); const u = new SpeechSynthesisUtterance(NARR[i]); if (S.voice) u.voice = S.voice; u.lang = (S.voice && S.voice.lang) || 'en-US'; u.rate = 1.02; u.pitch = 1; u.volume = 1;
+    if (!S.on || !synth) return; synth.cancel(); const u = new SpeechSynthesisUtterance(NARR[i]); if (S.voice) u.voice = S.voice; u.lang = (S.voice && S.voice.lang) || 'en-US'; u.rate = Math.min(1.8, 1.02 * (S.rate || 1)); u.pitch = 1; u.volume = 1;
     u.onstart = () => { S.speaking = true; S.duck(true); }; u.onend = u.onerror = () => { S.speaking = false; S.duck(false); };
     S.speaking = true; synth.speak(u);
   };
   S.done = (alive) => new Promise(res => { let t = 0; const iv = setInterval(() => { t += 100; if (!S.speaking || !alive() || t > 4500 || !S.on) { clearInterval(iv); res(); } }, 100); });
   S.stop = function () { if (synth) synth.cancel(); S.speaking = false; S.duck(false); };
   S.pause = function (p) { if (S.ctx && S.on) p ? S.ctx.suspend() : S.ctx.resume(); if (synth) p ? synth.pause() : synth.resume(); };
-  S.toggle = function () { if (S.on) { S.on = false; S.userOff = true; S.stop(); if (S.ctx) S.ctx.suspend(); } else { S.userOff = false; S.enable(); S.music(); if (S.ctx) S.ctx.resume(); if (S.onTurnOn) S.onTurnOn(); } S.setBtn(); };
-  S.setBtn = function () { const b = document.getElementById('wtSnd'); if (!b) return; b.textContent = S.on ? '🔊' : '🔇'; b.classList.toggle('off', !S.on); b.title = S.on ? 'Sound on' : 'Sound off. Tap for narration and music'; b.setAttribute('aria-pressed', S.on); };
+  S.toggle = function () { if (!S.userOff) { S.on = false; S.userOff = true; S.stop(); if (S.ctx) S.ctx.suspend(); } else { S.userOff = false; S.enable(); S.music(); if (S.ctx) S.ctx.resume(); if (S.onTurnOn) S.onTurnOn(); } S.setBtn(); };
+  S.setBtn = function () { const b = document.getElementById('wtSnd'); if (!b) return; const on = !S.userOff; b.textContent = on ? '🔊' : '🔇'; b.classList.toggle('off', !on); b.title = on ? 'Sound on (tap to mute)' : 'Sound off (tap to unmute)'; b.setAttribute('aria-pressed', on); };
   window.Snd = S;
 })();

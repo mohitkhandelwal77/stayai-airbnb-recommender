@@ -1,0 +1,50 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>StayAI ad renderer</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,500;0,9..144,600;1,9..144,400;1,9..144,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#111;color:#ccc;font:14px sans-serif}canvas{width:640px}</style></head><body><canvas id="cv" width="1280" height="720"></canvas><pre id="log"></pre>
+<script type="module">
+import { Muxer, ArrayBufferTarget } from './vendor-mp4-muxer.mjs';
+import { DUR, VO_AT, renderAudio } from './mix.js';
+import { makeScenes, W, H } from './scenes.js';
+const log = s => { document.getElementById('log').textContent += s + '\n'; };
+const FPS = 30, cv = document.getElementById('cv'), c = cv.getContext('2d');
+const load = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
+window.run = async function (opts = {}) {
+  await Promise.all([document.fonts.load('500 40px Fraunces'), document.fonts.load('italic 500 40px Fraunces'), document.fonts.load('600 20px Inter'), document.fonts.load('400 20px Inter'), document.fonts.load('700 20px Inter')]);
+  const data = await (await fetch('data.json')).json();
+  const imgs = await Promise.all([0, 1, 2].map(i => load(`img/c${i}.jpg`)));
+  const hero = document.createElement('video'); hero.src = 'audio/hero.mp4'; hero.muted = true; hero.preload = 'auto'; await new Promise(r => { hero.onloadeddata = r; hero.load(); });
+  const hd = hero.duration; log('hero duration ' + hd);
+  const ctxA = new OfflineAudioContext(2, 44100, 44100);
+  const vo = await Promise.all([1, 2, 3, 4, 5, 6].map(async i => ctxA.decodeAudioData(await (await fetch(`audio/vo${i}.mp3`)).arrayBuffer())));
+  const env = {}; // amplitude envelope per 1/30s for VO
+  const ampArr = new Float32Array(Math.ceil(DUR * FPS) + 2);
+  vo.forEach((b, i) => { const d = b.getChannelData(0), sr = b.sampleRate, st = VO_AT[i]; for (let f = 0; f < b.duration * FPS; f++) { let s = 0, n = 0; for (let k = Math.floor(f / FPS * sr); k < Math.min(d.length, Math.floor((f + 1) / FPS * sr)); k++) { s += d[k] * d[k]; n++; } const idx = Math.floor(st * FPS) + f; if (idx < ampArr.length) ampArr[idx] = Math.max(ampArr[idx], Math.sqrt(s / (n || 1))); } });
+  const amp = t => { const i = Math.floor(t * FPS); return Math.min(.35, ((ampArr[i] || 0) + (ampArr[i + 1] || 0)) / 2); };
+  const seek = async (tm) => { tm = Math.max(0, Math.min(hd - .05, tm)); if (Math.abs(hero.currentTime - tm) < .001) return; await new Promise(r => { hero.onseeked = r; hero.currentTime = tm; }); };
+  let heroKey = null;
+  const R = { data, imgs, amp, heroAt: (cc, key, t, x, y, w, h, z) => { const iw = hero.videoWidth, ih = hero.videoHeight, s = Math.max(w / iw, h / ih) * z; cc.save(); cc.drawImage(hero, x + (w - iw * s) / 2, y + (h - ih * s) / 2, iw * s, ih * s); cc.restore(); } };
+  const draw = makeScenes(R);
+  const heroT = t => t < 5 ? 0.8 + t * .75 : t >= 32.5 ? 2.0 + (t - 32.5) * .6 : 0;
+  const renderFrame = async (t, f) => { if (t < 5 || t >= 32.5) await seek(heroT(t) % (hd - .1)); draw(c, t, f); };
+  if (opts.frames) { const out = {}; for (const t of opts.frames) { await renderFrame(t, Math.round(t * FPS)); const b = await new Promise(r => cv.toBlob(r, 'image/png')); await fetch('/save?name=frame_' + t.toFixed(1) + '.png', { method: 'POST', body: b }); } return 'frames saved'; }
+  log('mixing audio'); const mix = await renderAudio(vo); log('audio done'); 
+  // loudness report
+  const L = mix.getChannelData(0); let peak = 0; for (let i = 0; i < L.length; i++) peak = Math.max(peak, Math.abs(L[i])); const rms = []; for (let s = 0; s < DUR; s += 4) { let a = 0, n = 0; for (let i = Math.floor(s * 44100); i < Math.min(L.length, Math.floor((s + 4) * 44100)); i++) { a += L[i] * L[i]; n++; } rms.push((20 * Math.log10(Math.sqrt(a / n) + 1e-9)).toFixed(1)); }
+  log('audio peak ' + peak.toFixed(3) + ' rms/4s(dB) ' + rms.join(' '));
+  const vcfg = { codec: 'avc1.4d4028', width: W, height: H, bitrate: 4_500_000, framerate: FPS };
+  let sup = await VideoEncoder.isConfigSupported(vcfg); log('video encoder support ' + JSON.stringify(sup.supported)); if (!sup.supported) throw new Error('no h264 encoder');
+  const acfg = { codec: 'mp4a.40.2', sampleRate: 44100, numberOfChannels: 2, bitrate: 192000 }; sup = await AudioEncoder.isConfigSupported(acfg); log('audio encoder support ' + sup.supported); if (!sup.supported) throw new Error('no aac encoder');
+  const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H }, audio: { codec: 'aac', sampleRate: 44100, numberOfChannels: 2 }, fastStart: 'in-memory' });
+  const ve = new VideoEncoder({ output: (ch, m) => muxer.addVideoChunk(ch, m), error: e => log('VE ' + e) }); ve.configure(vcfg);
+  const ae = new AudioEncoder({ output: (ch, m) => muxer.addAudioChunk(ch, m), error: e => log('AE ' + e) }); ae.configure(acfg);
+  const total = Math.round(DUR * FPS);
+  for (let f = 0; f < total; f++) { const t = f / FPS; await renderFrame(t, f); const vf = new VideoFrame(cv, { timestamp: Math.round(f * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); ve.encode(vf, { keyFrame: f % 60 === 0 }); vf.close(); if (ve.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 5)); if (f % 100 === 0) log('frame ' + f + '/' + total); }
+  await ve.flush();
+  const ch0 = mix.getChannelData(0), ch1 = mix.getChannelData(1), CH = 4096;
+  for (let o = 0; o < ch0.length; o += CH) { const n = Math.min(CH, ch0.length - o), buf = new Float32Array(n * 2); buf.set(ch0.subarray(o, o + n), 0); buf.set(ch1.subarray(o, o + n), n); const ad = new AudioData({ format: 'f32-planar', sampleRate: 44100, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(o / 44100 * 1e6), data: buf }); ae.encode(ad); ad.close(); }
+  await ae.flush(); muxer.finalize(); const bytes = muxer.target.buffer; log('mp4 bytes ' + bytes.byteLength);
+  await fetch('/save?name=stayai-ad.mp4', { method: 'POST', body: new Blob([bytes], { type: 'video/mp4' }) });
+  return 'done ' + bytes.byteLength;
+};
+window.READY = true;
+</script></body></html>

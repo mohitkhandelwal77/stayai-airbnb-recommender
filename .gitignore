@@ -6,3 +6,7 @@ _e2e.html
 
 docs/_p/
 _s*.html
+
+docs/ad/node_modules/
+docs/ad/audio/
+docs/ad/img/

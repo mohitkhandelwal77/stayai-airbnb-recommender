@@ -1,0 +1,74 @@
+{
+ "text": "Me and 5 friends to Goa for 3 nights. We want a pool near the beach, budget around ₹5,000 a night.",
+ "top": {
+  "id": "GOA001",
+  "name": "Sea Breeze Villa",
+  "area": "North Goa",
+  "type": "Villa",
+  "cap": 6,
+  "price": 4800,
+  "score": 88,
+  "over": 0,
+  "photo": "photo-1600596542815-ffad4c1539a9"
+ },
+ "second": {
+  "id": "GOA007",
+  "name": "The Family Haven",
+  "area": "South Goa",
+  "type": "Villa",
+  "cap": 6,
+  "price": 4500,
+  "score": 73,
+  "over": 0,
+  "photo": "photo-1670589953882-b94c9cb380f5"
+ },
+ "near": {
+  "id": "GOA009",
+  "name": "Palm Grove Bungalow",
+  "area": "Baga",
+  "type": "Bungalow",
+  "cap": 8,
+  "price": 5200,
+  "score": 64,
+  "over": 200
+ },
+ "why": "Sea Breeze Villa sleeps 6 for your group of 6, has Swimming Pool and Beach Nearby, at ₹4,800 a night, ₹200 under your budget.",
+ "consider": [
+  "Only ₹200 a night under budget, and taxes or fees aren't in our data.",
+  "It sleeps exactly 6, so there is no room for an extra guest.",
+  "Parking isn't listed, so plan how your group of 6 will get around."
+ ],
+ "funnel": [
+  50,
+  14,
+  6,
+  2
+ ],
+ "modes": [
+  {
+   "id": "flight",
+   "label": "Flight",
+   "mins": 208.8592561545674,
+   "best": true,
+   "km": 486,
+   "fmt": "3h 29m"
+  },
+  {
+   "id": "car",
+   "label": "Car",
+   "mins": 688.8686318309674,
+   "best": false,
+   "km": 631,
+   "fmt": "11h 29m"
+  },
+  {
+   "id": "bike",
+   "label": "Bike",
+   "mins": 997.0467039658738,
+   "best": false,
+   "km": 631,
+   "fmt": "16h 37m"
+  }
+ ],
+ "area": "North Goa"
+}

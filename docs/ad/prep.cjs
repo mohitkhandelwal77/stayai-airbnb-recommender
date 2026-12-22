@@ -1,0 +1,11 @@
+global.window={};const D=(()=>{require('../../data.js');return window.STAY_DATA})();require('../../coords.js');
+const E=require('../../engine.js'),A=require('../../ai.js'),T=require('../../travel.js');
+const IMG={GOA001:'photo-1600596542815-ffad4c1539a9',GOA002:'photo-1702014862053-946a122b920d',GOA003:'photo-1775053383038-5e248d3182a7',GOA004:'photo-1560448205-d82bf18b9bcf',GOA005:'photo-1582610116397-edb318620f90',GOA006:'photo-1522708323590-d24dbb6b0267',BLR001:'photo-1502672260266-1c1ef2d93688',BLR002:'photo-1531835551805-16d864c8d311',COO001:'photo-1592310492886-05cfb98369c3',COO002:'photo-1706628416807-7994b12d64f8',GOA007:'photo-1670589953882-b94c9cb380f5',GOA008:'photo-1744311971549-9c529b60b98a'};
+const text='Me and 5 friends to Goa for 3 nights. We want a pool near the beach, budget around ₹5,000 a night.';
+const p=E.parse(text,D),pm={...p,must:['Swimming Pool'],amenities:p.amenities.filter(a=>a!=='Swimming Pool')};
+const r=E.match(pm,D),top=r.ranked[0],sec=r.ranked[1],near=r.nearMiss[0];
+const L=A.local(top,pm);
+const c=window.AREA_COORDS['Goa|'+top.s.area],km=window.kmBetween({lat:12.9716,lng:77.5946},c),ms=T.modes(km,null);
+const card=(x)=>({id:x.s.id,name:x.s.name,area:x.s.area,type:x.s.stay_type,cap:x.s.capacity,price:x.s.nightly_price_inr,score:x.score,over:x.over||0,photo:IMG[x.s.id]});
+const out={text,top:card(top),second:card(sec),near:card(near),why:L.why,consider:L.consider.slice(0,3),funnel:[D.properties.length,D.properties.filter(s=>s.destination==='Goa').length,D.properties.filter(s=>s.destination==='Goa'&&s.capacity>=6).length,r.ranked.length],modes:ms.map(m=>({id:m.id,label:m.label,mins:m.mins,best:m.best,km:Math.round(m.km),fmt:m.mins?T.fmt(m.mins):null})),area:top.s.area};
+require('fs').writeFileSync('data.json',JSON.stringify(out,null,1));console.log(JSON.stringify(out));

@@ -145,13 +145,13 @@
   const starts = SC.reduce((a, s, i) => (a.push(i ? a[i - 1] + SC[i - 1].ms : 0), a), []), TOTAL = SC.reduce((a, s) => a + s.ms, 0);
 
   const WT = (() => {
-    let tok = 0, paused = false, auto = false, started = false, el = 0, idx = -1;
-    const bar = $('wtP'), pbtn = $('wtPause'), steps = [...document.querySelectorAll('#wtSteps button')];
+    let spd = 1, tok = 0, paused = false, auto = false, started = false, el = 0, idx = -1;
+    const bar = $('wtP'), pbtn = $('wtPause'), mmss = ms => { const s = Math.round(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }, showProg = () => { const p = Math.min(100, el / TOTAL * 100); bar.style.width = p + '%'; $('wtK').style.left = p + '%'; $('wtTime').textContent = mmss(el); }, steps = [...document.querySelectorAll('#wtSteps button')];
     const setCap = i => { $('wtT').textContent = SC[i].t; $('wtD').textContent = SC[i].d; steps.forEach((b, k) => { b.classList.toggle('on', k === i); b.classList.toggle('done', k < i); }); };
     const sleep = (ms, my) => new Promise((res, rej) => { let t = 0, last = performance.now(); const iv = setInterval(() => {
-      const now = performance.now(), dt = Math.min(now - last, 200); last = now;
+      const now = performance.now(); let dt = Math.min(now - last, 200); last = now;
       if (my !== tok) { clearInterval(iv); rej(CANCEL); return; } if (paused) return;
-      t += dt; el += dt; bar.style.width = Math.min(100, el / TOTAL * 100) + '%'; if (t >= ms) { clearInterval(iv); res(); } }, 40); });
+      dt *= spd; t += dt; el += dt; showProg(); if (t >= ms) { clearInterval(iv); res(); } }, 40); });
     function ctxFor(my, fast) {
       const x = { fast, root: null };
       x.q = sel => x.root.querySelector(sel);
@@ -165,11 +165,18 @@
     }
     async function runFrom(i0) {
       const my = ++tok; started = true; if (!paused && navigator.userActivation && navigator.userActivation.hasBeenActive) Snd.enable(); Snd.music(); paused = false; pbtn.textContent = '❚❚'; wt.classList.remove('paused'); $('wtPlayOv').classList.add('hide');
-      try { for (let i = i0; i < SC.length; i++) { idx = i; setCap(i); el = starts[i]; bar.style.width = (el / TOTAL * 100) + '%';
+      try { for (let i = i0; i < SC.length; i++) { idx = i; setCap(i); el = starts[i]; showProg();
           Snd.say(i); const x = ctxFor(my, RM); await SC[i].run(x); if (RM) await sleep(4500, my); await Snd.done(() => my === tok); }
         pbtn.textContent = '▶'; Snd.fade(); } catch (e) { if (e !== CANCEL) console.error(e); }
     }
-    function still(i) { tok++; Snd.stop(); idx = i; setCap(i); bar.style.width = (starts[i] / TOTAL * 100) + '%'; cur.classList.remove('on'); stage.querySelectorAll('.wt-scene').forEach(n => n.remove()); const x = ctxFor(tok, true); return SC[i].run(x); }
+    function still(i) { tok++; Snd.stop(); idx = i; setCap(i); el = starts[i]; showProg(); cur.classList.remove('on'); stage.querySelectorAll('.wt-scene').forEach(n => n.remove()); const x = ctxFor(tok, true); return SC[i].run(x); }
+    $('wtTot').textContent = mmss(TOTAL); const seekTo = ms => { ms = Math.max(0, Math.min(TOTAL - 1, ms)); let i = 0; starts.forEach((s0, k) => { if (s0 <= ms) i = k; }); if (RM) { $('wtPlayOv').classList.add('hide'); still(i); } else runFrom(i); };
+    $('wtPrev').onclick = () => seekTo(starts[Math.max(0, idx - (el - starts[idx] > 2500 ? 0 : 1))]); $('wtNext').onclick = () => seekTo(starts[Math.min(SC.length - 1, idx + 1)]);
+    $('wtBack').onclick = () => seekTo(el - 10000); $('wtFwd').onclick = () => seekTo(el + 10000);
+    const SPD = [1, 1.25, 1.5, 2, 0.75]; $('wtSpd').onclick = () => { spd = SPD[(SPD.indexOf(spd) + 1) % SPD.length]; Snd.rate = spd; $('wtSpd').textContent = spd + '×'; };
+    $('wtBar').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); seekTo((e.clientX - r.left) / r.width * TOTAL); };
+    $('wtBar').onkeydown = e => { if (e.key === 'ArrowRight') seekTo(el + 5000); else if (e.key === 'ArrowLeft') seekTo(el - 5000); else if (e.key === ' ') { e.preventDefault(); pbtn.click(); } };
+    stage.addEventListener('click', e => { if (e.target.closest('button') || !started) return; pbtn.click(); });
     let lastP = false; setInterval(() => { if (paused !== lastP) { lastP = paused; Snd.pause(paused); } }, 150);
     Snd.onTurnOn = () => { if (started && idx >= 0 && idx < SC.length) Snd.say(idx); }; Snd.setBtn(); $('wtSnd').onclick = () => Snd.toggle();
     $('wtStart').onclick = () => runFrom(0);
@@ -179,8 +186,7 @@
     steps.forEach(b => b.onclick = () => { const i = +b.dataset.i; if (RM) { $('wtPlayOv').classList.add('hide'); still(i); } else runFrom(i); });
     if (ready) { still(2); setCap(0); steps.forEach(b => b.classList.remove('on', 'done')); }
     if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => {
-      if (e.isIntersecting && e.intersectionRatio > .45 && !started && !RM && ready) runFrom(0);
-      else if (started && !RM) { if (!e.isIntersecting && !paused) { paused = true; auto = true; wt.classList.add('paused'); } else if (e.isIntersecting && auto) { paused = false; auto = false; wt.classList.remove('paused'); pbtn.textContent = '❚❚'; } }
+      if (started && !RM) { if (!e.isIntersecting && !paused) { paused = true; auto = true; wt.classList.add('paused'); } else if (e.isIntersecting && auto) { paused = false; auto = false; wt.classList.remove('paused'); pbtn.textContent = '❚❚'; } }
     }), { threshold: [0, .25, .5, .75] }).observe(wt);
     return { start: () => { if (!started || idx === SC.length - 1) runFrom(0); else if (paused) { paused = false; wt.classList.remove('paused'); pbtn.textContent = '❚❚'; } } };
   })();

@@ -312,10 +312,10 @@ html,body{overflow-x:hidden}.fgrid{grid-template-columns:repeat(auto-fit,minmax(
     <div class="wt-bar"><i></i><i></i><i></i><span class="wt-url">stayai · live walkthrough</span><span class="wt-badge">▶ 40 sec</span></div>
     <div class="wt-stage" id="wtStage"><div class="wt-cur" id="wtCur"><svg viewBox="0 0 24 24"><path d="M4 2l15 9-6.5 1.5L9.5 19z" fill="#1C1B19" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
       <div class="wt-play" id="wtPlayOv"><button id="wtStart"><i>▶</i> Play with sound</button></div></div>
-    <div class="wt-prog"><i id="wtP"></i></div>
+    <div class="wt-prog" id="wtBar" role="slider" aria-label="Walkthrough position" tabindex="0"><i id="wtP"></i><b id="wtK"></b></div><div class="wt-time"><span id="wtTime">0:00</span><span id="wtTot"></span></div>
     <div class="wt-cap"><div class="wt-steps" id="wtSteps"><button data-i="0" aria-label="Scene 1">1</button><button data-i="1" aria-label="Scene 2">2</button><button data-i="2" aria-label="Scene 3">3</button><button data-i="3" aria-label="Scene 4">4</button><button data-i="4" aria-label="Scene 5">5</button><button data-i="5" aria-label="Scene 6">✓</button></div>
       <div class="wt-line"><b id="wtT">Say the trip</b><span id="wtD">One sentence, spoken or typed.</span></div>
-      <div class="wt-ctl"><button id="wtPause" aria-label="Pause or play">❚❚</button><button id="wtSnd" class="off" aria-label="Toggle sound" aria-pressed="false">🔇</button><button id="wtRe" aria-label="Replay">↻</button></div></div>
+      <div class="wt-ctl"><button id="wtPrev" aria-label="Previous scene" title="Previous scene">⏮</button><button id="wtBack" aria-label="Back 10 seconds" title="Back 10 s">↺<small>10</small></button><button id="wtPause" class="main" aria-label="Play or pause" title="Play / pause">▶</button><button id="wtFwd" aria-label="Forward 10 seconds" title="Forward 10 s">↻<small>10</small></button><button id="wtNext" aria-label="Next scene" title="Next scene">⏭</button><button id="wtSpd" class="txt" aria-label="Playback speed" title="Speed">1×</button><button id="wtSnd" aria-label="Toggle sound" aria-pressed="true" title="Sound">🔊</button><button id="wtRe" aria-label="Restart" title="Restart">⟲</button></div></div>
   </div>
 
   <div class="sh"><div class="eyebrow">How it works</div><h2>Three steps. About thirty seconds.</h2><p class="sub">No ten-field form. No filter maze. You talk, you confirm, you compare.</p></div>
