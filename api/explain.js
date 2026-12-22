@@ -52,18 +52,19 @@ async function callModel(p, userMsg) {
     if (!r.ok) throw new Error('model error ' + r.status);
     return ((await r.json()).content || []).map(c => c.text || '').join('');
   }
-  const ask = async model => fetch(p.url, { method: 'POST', headers: { Authorization: 'Bearer ' + p.key, 'content-type': 'application/json' },
-    body: JSON.stringify({ model, max_tokens: 1500, temperature: 0.2, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: userMsg }] }) });
+  const ask = async (model, strict = true) => fetch(p.url, { method: 'POST', headers: { Authorization: 'Bearer ' + p.key, 'content-type': 'application/json' },
+    body: JSON.stringify({ model, max_tokens: 4000, temperature: 0.2, ...(strict ? { response_format: { type: 'json_object' } } : {}), ...(/gpt-oss/i.test(model) ? { reasoning_effort: 'low' } : {}), messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: userMsg }] }) });
   let model = discovered[p.url] || p.model, r = await ask(model);
   if (!r.ok && [400, 404].includes(r.status) && !process.env.AI_MODEL) {
     // The default model name may be retired. Ask the provider what this key can use, pick a chat model, retry once.
     const m = await fetch(p.url.replace('/chat/completions', '/models'), { headers: { Authorization: 'Bearer ' + p.key } });
     if (m.ok) {
       const ids = ((await m.json()).data || []).map(x => x.id).filter(id => id && !/whisper|guard|tts|embed|playai|orpheus|safeguard|moderation|image|vision-preview|transcri|speech/i.test(id));
-      const pick = [/llama.*70b/i, /gpt-oss/i, /llama.*(8b|instant)/i, /qwen/i, /kimi/i, /grok.*(mini|fast)/i, /grok/i, /./].map(rx => ids.find(id => rx.test(id))).find(Boolean);
+      const pick = [/gpt-oss-120b/i, /llama.*70b/i, /gpt-oss/i, /llama.*(8b|instant)/i, /qwen/i, /kimi/i, /grok.*(mini|fast)/i, /grok/i, /./].map(rx => ids.find(id => rx.test(id))).find(Boolean);
       if (pick && pick !== model) { discovered[p.url] = pick; model = pick; r = await ask(model); }
     }
   }
+  if (!r.ok && r.status === 400) r = await ask(model, false); // strict JSON mode can fail on some models; our own validator still checks the result
   if (!r.ok) { let msg = ''; try { msg = ((await r.json()).error || {}).message || ''; } catch (e) {} throw new Error('model error ' + r.status + ' (' + model + ') ' + msg); }
   return (((await r.json()).choices || [])[0] || {}).message?.content || '';
 }
