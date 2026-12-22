@@ -164,12 +164,14 @@
       return x;
     }
     async function runFrom(i0) {
-      const my = ++tok; started = true; paused = false; pbtn.textContent = '❚❚'; wt.classList.remove('paused'); $('wtPlayOv').classList.add('hide');
+      const my = ++tok; started = true; if (!paused && navigator.userActivation && navigator.userActivation.hasBeenActive) Snd.enable(); Snd.music(); paused = false; pbtn.textContent = '❚❚'; wt.classList.remove('paused'); $('wtPlayOv').classList.add('hide');
       try { for (let i = i0; i < SC.length; i++) { idx = i; setCap(i); el = starts[i]; bar.style.width = (el / TOTAL * 100) + '%';
-          const x = ctxFor(my, RM); await SC[i].run(x); if (RM) await sleep(4500, my); }
-        pbtn.textContent = '▶'; } catch (e) { if (e !== CANCEL) console.error(e); }
+          Snd.say(i); const x = ctxFor(my, RM); await SC[i].run(x); if (RM) await sleep(4500, my); await Snd.done(() => my === tok); }
+        pbtn.textContent = '▶'; Snd.fade(); } catch (e) { if (e !== CANCEL) console.error(e); }
     }
-    function still(i) { tok++; idx = i; setCap(i); bar.style.width = (starts[i] / TOTAL * 100) + '%'; cur.classList.remove('on'); stage.querySelectorAll('.wt-scene').forEach(n => n.remove()); const x = ctxFor(tok, true); return SC[i].run(x); }
+    function still(i) { tok++; Snd.stop(); idx = i; setCap(i); bar.style.width = (starts[i] / TOTAL * 100) + '%'; cur.classList.remove('on'); stage.querySelectorAll('.wt-scene').forEach(n => n.remove()); const x = ctxFor(tok, true); return SC[i].run(x); }
+    let lastP = false; setInterval(() => { if (paused !== lastP) { lastP = paused; Snd.pause(paused); } }, 150);
+    Snd.onTurnOn = () => { if (started && idx >= 0 && idx < SC.length) Snd.say(idx); }; Snd.setBtn(); $('wtSnd').onclick = () => Snd.toggle();
     $('wtStart').onclick = () => runFrom(0);
     $('wtRe').onclick = () => { stage.querySelectorAll('.wt-scene').forEach(n => n.remove()); runFrom(0); };
     pbtn.onclick = () => { if (!started) return runFrom(0); if (idx === SC.length - 1 && pbtn.textContent === '▶' && !paused) return runFrom(0);

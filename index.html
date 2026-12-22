@@ -311,11 +311,11 @@ html,body{overflow-x:hidden}.fgrid{grid-template-columns:repeat(auto-fit,minmax(
   <div class="wt rv" id="wt" aria-label="StayAI walkthrough">
     <div class="wt-bar"><i></i><i></i><i></i><span class="wt-url">stayai · live walkthrough</span><span class="wt-badge">▶ 40 sec</span></div>
     <div class="wt-stage" id="wtStage"><div class="wt-cur" id="wtCur"><svg viewBox="0 0 24 24"><path d="M4 2l15 9-6.5 1.5L9.5 19z" fill="#1C1B19" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
-      <div class="wt-play" id="wtPlayOv"><button id="wtStart"><i>▶</i> Play the walkthrough</button></div></div>
+      <div class="wt-play" id="wtPlayOv"><button id="wtStart"><i>▶</i> Play with sound</button></div></div>
     <div class="wt-prog"><i id="wtP"></i></div>
     <div class="wt-cap"><div class="wt-steps" id="wtSteps"><button data-i="0" aria-label="Scene 1">1</button><button data-i="1" aria-label="Scene 2">2</button><button data-i="2" aria-label="Scene 3">3</button><button data-i="3" aria-label="Scene 4">4</button><button data-i="4" aria-label="Scene 5">5</button><button data-i="5" aria-label="Scene 6">✓</button></div>
       <div class="wt-line"><b id="wtT">Say the trip</b><span id="wtD">One sentence, spoken or typed.</span></div>
-      <div class="wt-ctl"><button id="wtPause" aria-label="Pause or play">❚❚</button><button id="wtRe" aria-label="Replay">↻</button></div></div>
+      <div class="wt-ctl"><button id="wtPause" aria-label="Pause or play">❚❚</button><button id="wtSnd" class="off" aria-label="Toggle sound" aria-pressed="false">🔇</button><button id="wtRe" aria-label="Replay">↻</button></div></div>
   </div>
 
   <div class="sh"><div class="eyebrow">How it works</div><h2>Three steps. About thirty seconds.</h2><p class="sub">No ten-field form. No filter maze. You talk, you confirm, you compare.</p></div>
@@ -822,6 +822,7 @@ function openSaved(){
 }
 </script>
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer"><div class="lb-top"><div><b id="lbT"></b><small id="lbS">Illustrative stock photo, not this property</small></div><button class="lb-x" id="lbX" aria-label="Close">✕</button></div><div class="lb-main" id="lbM"><button class="lb-nav lb-prev" id="lbP" aria-label="Previous">‹</button><img id="lbI" alt=""><button class="lb-nav lb-next" id="lbN" aria-label="Next">›</button></div><div class="lb-th" id="lbH"></div></div>
+<script src="sound.js"></script>
 <script src="landing.js"></script>
 </body>
 </html>
