@@ -3,7 +3,7 @@
 > Say your trip in one sentence. StayAI turns it into filters, ranks stays with rules you can read, and uses AI only to explain why each one fits.
 
 **Live demo:** https://stayai-hotel-recommender.vercel.app/
-**38-second film:** [assets/stayai-ad.mp4](assets/stayai-ad.mp4) · **PRD:** [docs/PRD.md](docs/PRD.md)
+**38-second film:** [assets/stayai-ad.mp4](assets/stayai-ad.mp4) · **PRD:** [PDF](assets/StayAI-PRD.pdf) · [markdown](docs/PRD.md)
 **Built by** [Mohit Khandelwal](https://www.linkedin.com/in/mohitkhandelwal-analytics/)
 
 ---
