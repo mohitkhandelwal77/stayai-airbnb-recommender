@@ -31,14 +31,14 @@ window.run = async function (opts = {}) {
   // loudness report
   const L = mix.getChannelData(0); let peak = 0; for (let i = 0; i < L.length; i++) peak = Math.max(peak, Math.abs(L[i])); const rms = []; for (let s = 0; s < DUR; s += 4) { let a = 0, n = 0; for (let i = Math.floor(s * 44100); i < Math.min(L.length, Math.floor((s + 4) * 44100)); i++) { a += L[i] * L[i]; n++; } rms.push((20 * Math.log10(Math.sqrt(a / n) + 1e-9)).toFixed(1)); }
   log('audio peak ' + peak.toFixed(3) + ' rms/4s(dB) ' + rms.join(' '));
-  const vcfg = { codec: 'avc1.4d4028', width: W, height: H, bitrate: 4_500_000, framerate: FPS };
+  const vcfg = { codec: 'avc1.4d4028', width: W, height: H, bitrate: 4_500_000, framerate: FPS, hardwareAcceleration: 'prefer-software' };
   let sup = await VideoEncoder.isConfigSupported(vcfg); log('video encoder support ' + JSON.stringify(sup.supported)); if (!sup.supported) throw new Error('no h264 encoder');
   const acfg = { codec: 'mp4a.40.2', sampleRate: 44100, numberOfChannels: 2, bitrate: 192000 }; sup = await AudioEncoder.isConfigSupported(acfg); log('audio encoder support ' + sup.supported); if (!sup.supported) throw new Error('no aac encoder');
   const muxer = new Muxer({ target: new ArrayBufferTarget(), video: { codec: 'avc', width: W, height: H }, audio: { codec: 'aac', sampleRate: 44100, numberOfChannels: 2 }, fastStart: 'in-memory' });
   const ve = new VideoEncoder({ output: (ch, m) => muxer.addVideoChunk(ch, m), error: e => log('VE ' + e) }); ve.configure(vcfg);
   const ae = new AudioEncoder({ output: (ch, m) => muxer.addAudioChunk(ch, m), error: e => log('AE ' + e) }); ae.configure(acfg);
   const total = Math.round(DUR * FPS);
-  for (let f = 0; f < total; f++) { const t = f / FPS; await renderFrame(t, f); const vf = new VideoFrame(cv, { timestamp: Math.round(f * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); ve.encode(vf, { keyFrame: f % 60 === 0 }); vf.close(); if (ve.encodeQueueSize > 8) await new Promise(r => setTimeout(r, 5)); if (f % 100 === 0) log('frame ' + f + '/' + total); }
+  for (let f = 0; f < total; f++) { const t = f / FPS; await renderFrame(t, f); const vf = new VideoFrame(cv, { timestamp: Math.round(f * 1e6 / FPS), duration: Math.round(1e6 / FPS) }); ve.encode(vf, { keyFrame: f % 60 === 0 }); vf.close(); if (f % 15 === 14) await ve.flush(); if (f % 20 === 0) log('frame ' + f + ' q' + ve.encodeQueueSize + ' ' + ve.state); }
   await ve.flush();
   const ch0 = mix.getChannelData(0), ch1 = mix.getChannelData(1), CH = 4096;
   for (let o = 0; o < ch0.length; o += CH) { const n = Math.min(CH, ch0.length - o), buf = new Float32Array(n * 2); buf.set(ch0.subarray(o, o + n), 0); buf.set(ch1.subarray(o, o + n), n); const ad = new AudioData({ format: 'f32-planar', sampleRate: 44100, numberOfFrames: n, numberOfChannels: 2, timestamp: Math.round(o / 44100 * 1e6), data: buf }); ae.encode(ad); ad.close(); }

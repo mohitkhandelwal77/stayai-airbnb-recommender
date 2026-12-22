@@ -41,7 +41,7 @@ export function makeScenes(R) { // R: {hero, imgs[3], data, amp(t)}
     const cp = pr(t, 3.0, 5.0);
     if (cp > 0) {
       c.save(); c.fillStyle = `rgba(14,18,20,${.55 * oc(pr(t, 3.0, 3.6))})`; c.fillRect(0, 0, W, H);
-      const n = Math.floor(oc(cp) * 64 * 1.05); const shake = cp > .6 ? (rnd() - .5) * 8 * cp : 0; c.translate(shake, shake * .6);
+      const n = Math.min(chaos.length, Math.floor(oc(cp) * 64 * 1.05)); const shake = cp > .6 ? (rnd() - .5) * 8 * cp : 0; c.translate(shake, shake * .6);
       for (let i = 0; i < n; i++) { const it = chaos[i], k = ob(pr(t, 3.0 + i * .028, 3.45 + i * .028)); const cx = lerp(it.fromX, it.x, k), cy = lerp(it.fromY, it.y, k);
         c.save(); c.translate(cx + it.w / 2, cy + it.h / 2); c.rotate(it.rot * k); c.translate(-it.w / 2, -it.h / 2); c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 14; c.shadowOffsetY = 5; rr(c, 0, 0, it.w, it.h, 12); c.fillStyle = '#fff'; c.fill(); c.shadowColor = 'transparent'; c.strokeStyle = '#d6d6d6'; c.stroke();
         if (it.kind === 0) { rr(c, 14, it.h / 2 - 9, 18, 18, 4); c.strokeStyle = '#888'; c.stroke(); T(c, it.l, 44, it.h / 2 + 6, { font: `500 17px ${SANS}`, color: '#333' }); }

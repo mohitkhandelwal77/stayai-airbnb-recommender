@@ -1,0 +1,73 @@
+serving 8765
+15s mixing audio | 
+30s frame 80 q2 configured | 
+45s frame 1000 q2 configured | 
+60s frame 1140 q1 configured | 
+75s mp4 bytes 18322975 | 
+RESULT done 18322975
+hero duration 20
+mixing audio
+audio done
+audio peak 0.989 rms/4s(dB) -14.0 -15.5 -16.3 -15.3 -15.2 -15.7 -16.0 -15.9 -13.5 -19.4
+video encoder support true
+audio encoder support true
+frame 0 q1 configured
+frame 20 q4 configured
+frame 40 q6 configured
+frame 60 q1 configured
+frame 80 q2 configured
+frame 100 q2 configured
+frame 120 q1 configured
+frame 140 q1 configured
+frame 160 q11 configured
+frame 180 q1 configured
+frame 200 q6 configured
+frame 220 q11 configured
+frame 240 q1 configured
+frame 260 q6 configured
+frame 280 q11 configured
+frame 300 q1 configured
+frame 320 q6 configured
+frame 340 q11 configured
+frame 360 q1 configured
+frame 380 q6 configured
+frame 400 q11 configured
+frame 420 q1 configured
+frame 440 q6 configured
+frame 460 q11 configured
+frame 480 q1 configured
+frame 500 q6 configured
+frame 520 q11 configured
+frame 540 q1 configured
+frame 560 q6 configured
+frame 580 q11 configured
+frame 600 q1 configured
+frame 620 q6 configured
+frame 640 q11 configured
+frame 660 q1 configured
+frame 680 q6 configured
+frame 700 q11 configured
+frame 720 q1 configured
+frame 740 q6 configured
+frame 760 q11 configured
+frame 780 q1 configured
+frame 800 q6 configured
+frame 820 q11 configured
+frame 840 q1 configured
+frame 860 q6 configured
+frame 880 q11 configured
+frame 900 q1 configured
+frame 920 q6 configured
+frame 940 q11 configured
+frame 960 q1 configured
+frame 980 q4 configured
+frame 1000 q2 configured
+frame 1020 q1 configured
+frame 1040 q2 configured
+frame 1060 q2 configured
+frame 1080 q1 configured
+frame 1100 q2 configured
+frame 1120 q2 configured
+frame 1140 q1 configured
+mp4 bytes 18322975
+
