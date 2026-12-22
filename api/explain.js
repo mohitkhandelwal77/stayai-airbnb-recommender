@@ -30,9 +30,15 @@ function limited(ip) { const now = Date.now(), arr = (hits.get(ip) || []).filter
 // AI_MODEL overrides the default model name. Groq and xAI both speak the OpenAI-compatible chat format.
 function pickProvider() {
   const e = process.env, model = e.AI_MODEL;
-  if (e.GROQ_API_KEY) return { kind: 'openai', url: 'https://api.groq.com/openai/v1/chat/completions', key: e.GROQ_API_KEY, model: model || 'llama-3.3-70b-versatile' };
-  if (e.XAI_API_KEY) return { kind: 'openai', url: 'https://api.x.ai/v1/chat/completions', key: e.XAI_API_KEY, model: model || 'grok-3-mini' };
-  if (e.ANTHROPIC_API_KEY) return { kind: 'anthropic', url: 'https://api.anthropic.com/v1/messages', key: e.ANTHROPIC_API_KEY, model: model || 'claude-haiku-5-5' };
+  // Accept the documented names plus common variants (e.g. "Grok_API"), then decide the service from the key's prefix.
+  const names = ['GROQ_API_KEY', 'XAI_API_KEY', 'ANTHROPIC_API_KEY', 'GROK_API_KEY', 'GROQ_API', 'GROK_API', 'Grok_API', 'AI_API_KEY'];
+  const extra = Object.keys(e).filter(k => /gro[qk]|xai/i.test(k) && !names.includes(k));
+  for (const name of [...names, ...extra]) {
+    const key = (e[name] || '').trim(); if (!key) continue;
+    if (key.startsWith('gsk_') || /groq/i.test(name)) return { kind: 'openai', url: 'https://api.groq.com/openai/v1/chat/completions', key, model: model || 'llama-3.3-70b-versatile' };
+    if (key.startsWith('xai-') || /xai|grok/i.test(name)) return { kind: 'openai', url: 'https://api.x.ai/v1/chat/completions', key, model: model || 'grok-3-mini' };
+    if (key.startsWith('sk-ant') || /anthropic/i.test(name)) return { kind: 'anthropic', url: 'https://api.anthropic.com/v1/messages', key, model: model || 'claude-haiku-5-5' };
+  }
   return null;
 }
 async function callModel(p, userMsg) {

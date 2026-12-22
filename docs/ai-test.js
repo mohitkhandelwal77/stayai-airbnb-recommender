@@ -45,5 +45,10 @@ console.log('validator OK');
   delete process.env.GROQ_API_KEY; process.env.XAI_API_KEY = 'x';
   res = mk(); await handler({ method: 'POST', body, headers: { 'x-forwarded-for': '9.9.9.7' } }, res); assert(/api\.x\.ai/.test(url) && res.body.items.length === 1); console.log('handler: XAI_API_KEY -> xAI Grok');
   global.fetch = async () => ({ ok: false, status: 401 }); res = mk(); await handler({ method: 'POST', body, headers: { 'x-forwarded-for': '9.9.9.8' } }, res); assert.equal(res.code, 502); console.log('handler: bad key (401) -> 502, client falls back');
+  // name/prefix tolerance
+  for (const k of ['GROQ_API_KEY','XAI_API_KEY','ANTHROPIC_API_KEY']) delete process.env[k];
+  global.fetch = async (u) => { url = u; return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ items: [ok] }) } }] }) }; };
+  process.env.Grok_API = 'gsk_abc'; res = mk(); await handler({ method: 'POST', body, headers: { 'x-forwarded-for': '9.9.8.1' } }, res); assert(/groq/.test(url)); console.log('handler: "Grok_API" holding a gsk_ key -> Groq');
+  process.env.Grok_API = 'xai-abc'; res = mk(); await handler({ method: 'POST', body, headers: { 'x-forwarded-for': '9.9.8.2' } }, res); assert(/x\.ai/.test(url)); console.log('handler: "Grok_API" holding an xai- key -> xAI');
   console.log('ALL AI TESTS PASSED');
 })();
