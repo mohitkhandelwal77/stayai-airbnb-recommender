@@ -72,6 +72,6 @@ module.exports = async (req, res) => {
     const items = (parsed.items || []).filter(it => { const f = stays.find(s => s.id === it.id); return f && validate(it, f); });
     return res.status(200).json({ items });
   } catch (e) {
-    return res.status(502).json({ error: 'bad model output' });
+    return res.status(502).json({ error: 'bad model output', detail: String(e && e.message || e).slice(0, 120), provider: new URL(prov.url).hostname, model: prov.model });
   }
 };
