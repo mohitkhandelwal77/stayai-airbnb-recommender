@@ -41,7 +41,7 @@ textarea:focus{border-color:var(--ink);box-shadow:0 0 0 3px rgba(34,34,34,.08)}
 .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .chip.must{background:var(--coral);border-color:var(--coral);color:#fff}
 .sortbar{display:flex;gap:10px;align-items:center}.sortbar select{border:1px solid #ccc;border-radius:10px;padding:9px 12px;font:inherit}
-.pic{background-size:cover;background-position:center}.tag{display:inline-block;font-size:12px;padding:3px 9px;border-radius:99px;background:#f1f1f1;margin:0 6px 0 0}
+.pic{background-size:cover;background-position:center}.altnote{background:#fff7ed;border:1px solid #fed7aa;color:#7c2d12;border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 10px}.tag{display:inline-block;font-size:12px;padding:3px 9px;border-radius:99px;background:#f1f1f1;margin:0 6px 0 0}
 .chip.no{background:#fff5f6;border-color:#ffc2cc;color:#9b1c34}
 .chip button{border:0;background:none;color:inherit;font-size:16px;line-height:1;padding:0;opacity:.6}
 .side{background:var(--soft);border-radius:24px;padding:22px}
@@ -245,18 +245,21 @@ function showResults(){
   $('rtitle').textContent = ranked.length ? `${ranked.length} stay${ranked.length>1?'s':''} match` : 'No exact match';
   $('rsub').textContent = bits.join(' · ') + ` · ${r.excluded.length} hidden (wrong place or too small)`;
   $('rbanner').innerHTML = r.unsupported.length ? `<div class="banner warn"><span>⚠️</span><div>Not available in our data: <b>${r.unsupported.join(', ')}</b>. Results below ignore these. Confirm with the host before booking.</div></div>` : '';
+  const alts = r.alternatives.slice(0,3);
+  const why = [];
+  if (r.excluded.some(x=>x.reason.startsWith('Sleeps'))) why.push(`${r.excluded.filter(x=>x.reason.startsWith('Sleeps')).length} stay(s) in ${prefs.destination||'the dataset'} are too small for ${prefs.guests} guests`);
+  if (r.excluded.some(x=>x.reason==='Different destination')) why.push(`${r.excluded.filter(x=>x.reason==='Different destination').length} are in other destinations`);
   $('rlist').innerHTML = ranked.length ? ranked.map((x,i)=>card(x,by==='match'?i+1:null)).join('') :
-    `<div class="empty"><h3>Nothing fits every requirement</h3><p class="hint">Here's what's closest. You can also <a href="#" onclick="go('s2');return false" style="color:var(--coral2)">change your filters</a>.</p></div>`;
-  $('rnear').innerHTML = (r.nearMiss.length ? `<h2>Just over budget</h2><div class="hint">Everything else fits. Worth a look if you can stretch.</div><div class="list">${r.nearMiss.map(x=>card(x,null)).join('')}</div>` : '')
-   + (!ranked.length && r.blocked.length ? `<h2>Closest alternatives</h2><div class="hint">These fail a hard requirement, shown in orange.</div><div class="list">${r.blocked.slice(0,3).map(x=>card(x,null)).join('')}</div>` : '');
+    `<div class="empty"><div style="font-size:40px">🔍</div><h3>No stays match all of your requirements</h3><p class="hint" style="max-width:520px;margin:6px auto">${alts.length ? 'We searched all 12 stays in our sample data. None satisfies every filter at once, but these come close. See what stops each one below.' : 'We searched all 12 stays in our sample data and none can host this trip' + (why.length ? ' (' + why.join('; ') + ')' : '') + '. Try another destination or fewer guests.'}</p><button class="btn" style="margin-top:10px" onclick="go('s2')">Change my filters</button></div>`;
+  $('rnear').innerHTML = alts.length ? `<h2>${ranked.length ? 'Also worth a look: close, but not a full match' : 'Closest alternatives'}</h2><div class="hint">These pass your destination and group size but miss a requirement. We tell you exactly which one.</div><div class="list">${alts.map(x=>card(x,null)).join('')}</div>` : '';
 }
 function card(x, rank){
   const s = x.s, g = GRAD[s.destination]||['#999','#666'];
   return `<article class="prop">
     <div class="pic" style="${bg(s)}">${rank?`<span class="rank">#${rank}${rank===1?' · Best match':''}</span>`:''}<div>${s.stay_type}<small>${s.area}, ${s.destination}</small></div></div>
-    <div class="body"><div style="display:flex;justify-content:space-between;gap:10px"><h3>${s.name}</h3><span class="score ${x.over||(x.block&&x.block.length)?'low':''}">${x.block&&x.block.length?'Misses '+x.block.length+' requirement'+(x.block.length>1?'s':''):x.over?'+'+E.inr(x.over)+' over':x.score+'% match'}</span></div>
+    <div class="body"><div style="display:flex;justify-content:space-between;gap:10px"><h3>${s.name}</h3><span class="score ${x.alt?'low':''}">${x.alt?(x.over&&!(x.block||[]).length?'+'+E.inr(x.over)+' over budget':'Not a full match'):x.score+'% match'}</span></div>
       <div class="meta">Sleeps ${s.capacity} · ${s.amenities.join(' · ')}</div>
-      <ul class="why">${x.why.map(w=>`<li>${w}</li>`).join('')}${(x.block||[]).map(w=>`<li class="miss">${w}</li>`).join('')}${x.miss.map(w=>`<li class="miss">${w}</li>`).join('')}${x.over?`<li class="miss">${E.inr(s.nightly_price_inr)}/night is ${E.inr(x.over)} over your budget</li>`:''}</ul>
+      ${x.note?`<div class="altnote">${x.note}</div>`:''}<ul class="why">${x.why.map(w=>`<li>${w}</li>`).join('')}${(x.block||[]).map(w=>`<li class="miss">${w}</li>`).join('')}${x.miss.map(w=>`<li class="miss">${w}</li>`).join('')}${x.over?`<li class="miss">${E.inr(s.nightly_price_inr)}/night is ${E.inr(x.over)} over your budget</li>`:''}</ul>
       <div class="price"><div><b>${E.inr(s.nightly_price_inr)}</b> <span>/ night</span>${x.total?`<br><span>${E.inr(x.total)} total${x.perPerson?` · ≈ ${E.inr(x.perPerson)} each`:''}</span>`:''}</div>
       <button class="btn ghost" onclick="detail('${s.id}')">View details</button></div></div></article>`;
 }

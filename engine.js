@@ -97,6 +97,24 @@
     out.ranked.sort((a, b) => b.score - a.score || a.s.nightly_price_inr - b.s.nightly_price_inr);
     out.nearMiss.sort((a, b) => a.over - b.over);
     out.blocked.sort((a, b) => a.block.length - b.block.length || b.score - a.score);
+    // Alternatives = stays that pass destination + capacity but fail a hard rule (budget, must-have, pets, family).
+    // The note is built only from dataset fields and the user's own filters; nothing is invented.
+    out.alternatives = [...out.nearMiss, ...out.blocked].map(r => {
+      const s = r.s, gaps = [...(r.block || [])];
+      if (r.over) gaps.push(`costs ${inr(r.over)} more per night than your ${inr(prefs.budget)} budget`);
+      const met = [];
+      if (prefs.area && s.area === prefs.area) met.push('the ' + s.area + ' area');
+      if (prefs.stayType && s.stay_type === prefs.stayType) met.push('the ' + s.stay_type + ' type');
+      for (const a of [...(prefs.must || []), ...prefs.amenities]) if (s.amenities.includes(a)) met.push(a);
+      if (prefs.pets && s.pet_friendly) met.push('pet-friendly');
+      if (prefs.family && s.family_friendly) met.push('family-friendly');
+      const onlyBudget = r.over && !(r.block || []).length;
+      r.gaps = gaps; r.alt = true;
+      r.note = (onlyBudget ? 'Matches everything you asked for except price: ' : (met.length ? 'Has ' + met.join(', ') + ', but ' : 'Does not fully match: ')) +
+        (onlyBudget ? gaps.join('; ') : gaps.join('; ')).replace(/^([A-Z])/, c => onlyBudget ? c.toLowerCase() : c.toLowerCase()) + '.';
+      if (onlyBudget) r.note = 'Matches everything you asked for except price: it ' + gaps[0] + '.';
+      return r;
+    }).sort((a, b) => a.gaps.length - b.gaps.length || (a.over || 0) - (b.over || 0) || b.score - a.score);
     out.unsupported = prefs.unsupported; // never silently dropped
     return out;
   }
