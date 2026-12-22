@@ -264,6 +264,7 @@ html,body{overflow-x:hidden}.fgrid{grid-template-columns:repeat(auto-fit,minmax(
 @media(max-width:760px){.fbar{border-radius:22px}.fhead{padding:14px 16px}.fbody{padding:2px 16px 16px}.rsplit{gap:14px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
+<link rel="stylesheet" href="landing.css">
 </head>
 <body>
 <header>
@@ -274,13 +275,18 @@ html,body{overflow-x:hidden}.fgrid{grid-template-columns:repeat(auto-fit,minmax(
 <main>
 
 <section class="screen on" id="s1">
-  <div class="hero"><span class="blob b1"></span><span class="blob b2"></span><div>
-    <div class="eyebrow" style="color:#E8CE88"><span id="heroDests">Curated stays</span></div>
-    <h1 style="margin-top:10px">Tell us your trip. We'll find the stay.</h1>
-    <p>Speak it like you'd tell a friend: who's coming, how long, your budget and what you can't live without.</p>
+  <div class="hero"><video class="hvid" id="hvid" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" poster="https://images.unsplash.com/photo-1670589953882-b94c9cb380f5?auto=format&fit=crop&w=1600&q=70"><source src="assets/hero.mp4" type="video/mp4"></video><span class="blob b1"></span><span class="blob b2"></span>
+    <div class="hcopy">
+      <div class="eyebrow" style="color:#E8CE88"><span id="heroDests">Curated stays</span></div>
+      <h1 style="margin-top:10px">Describe the trip.<br>Get stays that <em>actually fit</em>.</h1>
+      <p>Say it like you'd tell a friend. StayAI turns one sentence into filters, ranks listings with rules you can read, and uses AI only to explain why.</p>
+      <div class="hcta"><button class="btn" id="ctaTry">Start talking <span>→</span></button><button class="btn ghostw" id="ctaWatch">▶ Watch it work · 40 sec</button></div>
+      <div class="hcred">Background footage: Pexels, free licence. Prototype on fictional sample data.</div>
+    </div>
+    <div class="hchips"><span class="gl">🎙 Speak it naturally</span><span class="gl">🧠 Rules rank · AI explains</span><span class="gl">🗺 Map + travel times</span></div>
+    <span class="hscroll" aria-hidden="true"></span>
   </div>
-  <div class="hchips"><span class="gl">🎙 Speak it naturally</span><span class="gl">🧠 Rules rank · AI explains</span><span class="gl">🗺 Map + travel times</span></div></div>
-  <div class="talk">
+  <div class="talk" id="talk">
     <textarea id="txt" placeholder="e.g. Hi, I'm travelling with my 5 friends to Goa for 3 days. We need a pool, near the beach, budget around ₹5,000 per night…"></textarea>
     <div class="live" id="live"></div>
     <div class="row">
@@ -292,30 +298,62 @@ html,body{overflow-x:hidden}.fgrid{grid-template-columns:repeat(auto-fit,minmax(
   </div>
   <p class="hint" style="margin:26px 4px 10px">Try an example</p>
   <div id="examples"></div>
-  <div class="eyebrow" style="margin:48px 0 6px">How StayAI works</div>
-  <h2 style="font-size:clamp(28px,3.4vw,40px);margin-bottom:6px">Seven features, each with one job</h2>
-  <p class="sub">What each part does, what it is built with, and how it helps the traveller.</p>
-  <div class="fgrid">
-    <div class="fc"><span class="n">1</span><b>Speak or type</b><p>Say the whole trip in one go. Your words appear in an editable box.</p><small><u>Built with</u> the browser's speech-to-text (Chrome/Edge).</small><small><u>Helps</u> there is no 10-field form to fill; talk like you would to a friend.</small></div>
-    <div class="fc"><span class="n">2</span><b>Words → filters</b><p>Picks out destination, group size (“me and 5 friends” = 6), nights, budget (per night, total or per person), amenities, pets and family. Understands “no smoking”.</p><small><u>Built with</u> rules in code. No AI call, so it is instant and free.</small><small><u>Helps</u> results never depend on a model guessing.</small></div>
-    <div class="fc"><span class="n">3</span><b>You confirm</b><p>Every understood filter is editable. Tap an amenity once for nice-to-have, twice for must-have.</p><small><u>Built with</u> plain form controls.</small><small><u>Helps</u> you stay in control; a misheard word is fixed in seconds.</small></div>
-    <div class="fc"><span class="n">4</span><b>Matching you can trust</b><p>Hard filters first (place, capacity, budget, must-haves, pets, family), then a score. Same input, same order.</p><small><u>Built with</u> a deterministic engine over the supplied dataset.</small><small><u>Helps</u> every result has ✓/✕ reasons and nothing is invented.</small></div>
-    <div class="fc"><span class="n">5</span><b>Close calls, explained</b><p>If nothing fits, you see the closest stays and the exact gap: “everything except price, ₹500 over your budget”.</p><small><u>Built with</u> the same engine, listing the failed rule.</small><small><u>Helps</u> no dead end; you know which filter to relax.</small></div>
-    <div class="fc"><span class="n">6</span><b>AI explains, never decides</b><p>For each stay, “why it fits” plus “3 things to consider”. The AI cannot change the ranking.</p><small><u>Built with</u> a Claude model behind a secure server function. Output is checked in code (3 items, numbers must come from the listing, no amenity the listing lacks); otherwise rule-written text is shown.</small><small><u>Helps</u> plain-language advice without made-up facts.</small></div>
-    <div class="fc"><span class="n">7</span><b>Stay page &amp; saved stays</b><p>Photo gallery, amenities, facts and a live price calculator for nights and guests. Heart a stay to keep it.</p><small><u>Built with</u> the dataset's fields and browser storage.</small><small><u>Helps</u> compare before deciding. No payments or invented reviews.</small></div>
+
+  <div class="stats rv" id="stats">
+    <div class="stat"><b data-to="0" id="stStays">0</b><span>fictional stays in the sample data</span></div>
+    <div class="stat"><b data-to="0" id="stDests">0</b><span>destinations, <span id="stAreas"></span> neighbourhoods mapped</span></div>
+    <div class="stat"><b data-to="3">0</b><span>ways to get there compared: flight, car, bike</span></div>
+    <div class="stat"><b data-to="0">0</b><span>rankings decided by AI. Rules rank, AI only explains.</span></div>
   </div>
-  <div class="eyebrow" style="margin:48px 0 6px">What makes it different</div>
-  <h2 style="font-size:clamp(28px,3.4vw,40px);margin-bottom:6px">Built to be honest with the traveller</h2>
-  <p class="sub">Compared with a typical filter-based search (a general pattern, not a claim about any one site).</p>
-  <div class="cmp"><div class="ch"></div><div class="ch">Typical filter search</div><div class="ch me">StayAI</div>
+
+  <div class="sh" id="watch"><div class="eyebrow">See it in action</div><h2>Watch one trip become a shortlist</h2>
+    <p class="sub">A scripted replay of a real run. The results, prices and gaps come from the same engine and data as the app. Travel times are estimates, labelled as such.</p></div>
+  <div class="wt rv" id="wt" aria-label="StayAI walkthrough">
+    <div class="wt-bar"><i></i><i></i><i></i><span class="wt-url">stayai · walkthrough on sample data</span><span class="wt-badge">▶ 40 sec</span></div>
+    <div class="wt-stage" id="wtStage"><div class="wt-cur" id="wtCur"><svg viewBox="0 0 24 24"><path d="M4 2l15 9-6.5 1.5L9.5 19z" fill="#1C1B19" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg></div>
+      <div class="wt-play" id="wtPlayOv"><button id="wtStart"><i>▶</i> Play the walkthrough</button></div></div>
+    <div class="wt-prog"><i id="wtP"></i></div>
+    <div class="wt-cap"><div class="wt-steps" id="wtSteps"><button data-i="0" aria-label="Scene 1">1</button><button data-i="1" aria-label="Scene 2">2</button><button data-i="2" aria-label="Scene 3">3</button><button data-i="3" aria-label="Scene 4">4</button><button data-i="4" aria-label="Scene 5">5</button><button data-i="5" aria-label="Scene 6">✓</button></div>
+      <div class="wt-line"><b id="wtT">Say the trip</b><span id="wtD">One sentence, spoken or typed.</span></div>
+      <div class="wt-ctl"><button id="wtPause" aria-label="Pause or play">❚❚</button><button id="wtRe" aria-label="Replay">↻</button></div></div>
+  </div>
+
+  <div class="sh"><div class="eyebrow">How it works</div><h2>Three steps. About thirty seconds.</h2><p class="sub">No ten-field form. No filter maze. You talk, you confirm, you compare.</p></div>
+  <div class="hw3">
+    <div class="hw rv"><span class="num">1</span><div class="fr f1"><span class="mic"><svg viewBox="0 0 24 24"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg></span><span class="typed">6 of us, Goa, 3 nights, pool, ₹5,000</span></div><div class="tx"><b>Say it once</b><p>Speak or type the whole trip in one go: who, where, how long, budget and must-haves.</p></div></div>
+    <div class="hw rv"><span class="num">2</span><div class="fr f2"><span>📍 Goa</span><span>👥 6 guests</span><span>🌙 3 nights</span><span>₹5,000 / night</span><span>Pool · must</span><span>Beach nearby</span></div><div class="tx"><b>We read it, you confirm</b><p>Words become editable filters. Fix anything that is off in seconds; nothing is hidden.</p></div></div>
+    <div class="hw rv"><span class="num">3</span><div class="fr f3"><div><i style="background-image:url(https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=300&q=60)"></i><u>88% match</u><s style="--w:.88"></s></div><div><i style="background-image:url(https://images.unsplash.com/photo-1670589953882-b94c9cb380f5?auto=format&fit=crop&w=300&q=60)"></i><u>73% match</u><s style="--w:.73"></s></div><div class="w"><i style="background-image:url(https://images.unsplash.com/photo-1775053383038-5e248d3182a7?auto=format&fit=crop&w=300&q=60)"></i><u>₹500 over</u><s style="--w:.8"></s></div></div><div class="tx"><b>Compare with reasons</b><p>Ranked by rules. Every card says why it fits, what to watch for, and how far it is.</p></div></div>
+  </div>
+
+  <div class="sh"><div class="eyebrow">What's inside</div><h2>Seven features, each with one job</h2><p class="sub">What each part does, what it is built with, and how it helps the traveller.</p></div>
+  <div class="bento">
+    <div class="bc s3 rv"><div class="viz"><div class="v-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div><div class="bb"><span class="n">1 · Speak or type</span><b>Say the whole trip in one go</b><p>Your words appear in an editable box. There is no 10-field form; talk like you would to a friend.</p><small><u>Built with</u>the browser's speech-to-text (Chrome/Edge).</small></div></div>
+    <div class="bc s3 rv"><div class="viz"><div class="v-tok">Me and <mark>5 friends</mark> to <mark>Goa</mark> for <mark>3 nights</mark>, <mark>₹5,000</mark> a night</div></div><div class="bb"><span class="n">2 · Words → filters</span><b>Picks out what matters</b><p>Destination, group size (“me and 5 friends” = 6), nights, budget per night, total or per person, amenities, pets, family. It also understands “no smoking”.</p><small><u>Built with</u>rules in code. No AI call, so it is instant and free.</small></div></div>
+    <div class="bc s2 rv"><div class="viz"><div class="v-pills"><span class="v-pill"><span>Balcony · nice to have</span><span>Balcony</span></span><span class="v-pill a"><span>Pool · nice to have</span><span>Pool · must-have ✓</span></span></div></div><div class="bb"><span class="n">3 · You confirm</span><b>You stay in control</b><p>Every understood filter is editable. Tap an amenity once for nice-to-have, twice for must-have.</p><small><u>Built with</u>plain form controls.</small></div></div>
+    <div class="bc s2 rv"><div class="viz"><div class="v-fun" id="vFun"><div style="width:100%">50 stays</div><div style="width:70%">14 in Goa</div><div style="width:46%">6 sleep 6</div><div style="width:24%">2 in budget</div></div></div><div class="bb"><span class="n">4 · Matching you can trust</span><b>Hard filters, then a score</b><p>Place, capacity, budget, must-haves, pets and family first, then ranking. Same input, same order, every time.</p><small><u>Built with</u>a deterministic engine over the dataset, with ✓/✕ reasons.</small></div></div>
+    <div class="bc s2 rv"><div class="viz"><div class="v-near"><b id="vNearName">Sunset Beach House</b><span id="vNearTxt">Everything except price</span><br><span class="g" id="vNearGap">₹500 over budget</span></div></div><div class="bb"><span class="n">5 · Close calls, explained</span><b>No dead ends</b><p>If nothing fits, you see the closest stays and the exact gap, so you know which filter to relax.</p><small><u>Built with</u>the same engine, listing the failed rule.</small></div></div>
+    <div class="bc s4 dark rv"><div class="viz"><span class="v-aib">✨ AI-written</span><div class="v-ai"><i></i><i></i><i></i><i></i></div></div><div class="bb"><span class="n">6 · AI explains, never decides</span><b>“Why it fits” plus “3 things to consider”</b><p>For each stay, a short explanation written by an LLM. It cannot change the ranking.</p><small><u>Built with</u>an LLM behind a secure server function (Groq in this demo). Output is checked in code: 3 items, numbers must come from the listing, no invented facts. If anything fails, a rule-written fallback appears and is labelled.</small></div></div>
+    <div class="bc s2 rv"><div class="viz"><div class="v-mos"><i style="background-image:url(https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=400&q=60)"></i><i style="background-image:url(https://images.unsplash.com/photo-1556593825-c11de986cb0b?auto=format&fit=crop&w=300&q=60)"></i><i style="background-image:url(https://images.unsplash.com/photo-1594295909629-b8abb39effd9?auto=format&fit=crop&w=300&q=60)"></i></div><span class="v-heart">♥</span></div><div class="bb"><span class="n">7 · Stay page &amp; saved</span><b>Photos, facts, price calculator</b><p>Gallery with full-screen viewer, amenities, map, travel times and a nights × guests calculator. Heart a stay to keep it.</p><small><u>Built with</u>the dataset's fields and browser storage. No payments or invented reviews.</small></div></div>
+  </div>
+
+  <div class="sh"><div class="eyebrow">Where to</div><h2>Seven destinations, mapped street by street</h2><p class="sub">Tap one to start a trip. Photos are illustrative stock, not the listed properties.</p></div>
+  <div class="dgrid" id="dgrid"></div>
+
+  <div class="sh"><div class="eyebrow">What makes it different</div><h2>Built to be honest with the traveller</h2>
+    <p class="sub">Compared with a typical filter-based search (a general pattern, not a claim about any one site).</p></div>
+  <div class="cmp rv"><div class="ch"></div><div class="ch">Typical filter search</div><div class="ch me">StayAI</div>
     <div class="cl">Asking</div><div>Many dropdowns, sliders and tick-boxes</div><div class="me">One spoken sentence, then a quick confirm</div>
     <div class="cl">Must-have vs nice-to-have</div><div>One tick-box per amenity</div><div class="me">Two levels: a hard filter or a ranking boost</div>
     <div class="cl">Something we don't have (sauna)</div><div>Silently ignored, or zero results</div><div class="me">Says plainly it isn't in the data</div>
+    <div class="cl">A place we don't cover</div><div>Random nearby results</div><div class="me">Flags it up front and recommends nothing</div>
     <div class="cl">Nothing matches</div><div>“0 results”</div><div class="me">Closest stays, with the exact reason each misses</div>
     <div class="cl">Why this result?</div><div>Ranking unexplained</div><div class="me">✓/✕ checklist, a “why it fits” line and 3 things to consider</div>
+    <div class="cl">Getting there</div><div>A straight-line distance, if anything</div><div class="me">Flight, car and bike times, with the recommended one marked</div>
     <div class="cl">Pets</div><div>A toggle that is easy to miss</div><div class="me">A hard requirement. Stays that refuse pets are never shown unless you ask</div>
     <div class="cl">AI you can trust</div><div>—</div><div class="me">AI only writes explanations, checked against the listing, with a safe fallback</div></div>
-  <div class="banner info" style="margin-top:22px"><span>ℹ️</span><div><b>Honest limits.</b> This is a prototype on a fictional sample of <span class="nstays"></span> stays: no live availability, dates, reviews, ratings or payments. Voice needs Chrome or Edge. Extra gallery photos are illustrative stock images.</div></div>
+  <div class="banner info" style="margin-top:22px"><span>ℹ️</span><div><b>Honest limits.</b> This is a prototype on a fictional sample of <span class="nstays"></span> stays: no live availability, dates, reviews, ratings or payments. Voice needs Chrome or Edge. Gallery photos and the background video are illustrative stock, not the listed properties.</div></div>
+
+  <div class="fcta rv"><h2>Your trip, in one sentence.</h2><p>Try it now with your own words. It takes less time than opening three filter menus.</p><button class="btn" id="ctaTry2">Start talking <span>→</span></button></div>
   </section>
 
 <section class="screen" id="s2">
@@ -396,11 +434,12 @@ const POOLS = {Villa:['1600596542815-ffad4c1539a9','1670589953882-b94c9cb380f5',
  Bungalow:['1744311971549-9c529b60b98a','1743813584899-696881ddc8aa','1743813584916-32ccfe87098f','1744311971558-58b152011777','1759524323315-43be50e5529a']};
 const photoUrl = (id,w) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=${w}&q=70`;
 const EXTRA = ['1594295909629-b8abb39effd9','1556593825-c11de986cb0b','1759524323315-43be50e5529a','1743813584899-696881ddc8aa','1621571113981-f51bde2a125b'];
+const ROOMS = ['1776763018821-8feeaeeee0a5','1776763255122-3d35e32aee64','1776763255197-495b343d5a33','1761757821641-3b347c034042','1797396753890-1e8a479fc719','1797675185756-7564ce8ea030','1790774885419-20dfe3a7a01c'];
 const hashOf = str => [...str].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
 const DESTPH = {Jaipur:["1667099639128-4b10f464f4a2","1605601922734-a9c13b0ce8e9","1632641252948-ccbc2fb7d6e9","1667315054206-3a3c1f97bf05","1701087366618-112f1b333a9f","1642382218872-421756d85f7d","1682583554426-b10847a7c7fa","1677868818231-b5e09bcfc5e3","1573363059771-8b2b53b492ff","1721572321878-46fbef2e4bbd"],Udaipur:["1613760132256-1e2c3df858dd","1632641252948-ccbc2fb7d6e9","1573363059771-8b2b53b492ff","1682583554426-b10847a7c7fa","1642382218872-421756d85f7d"],Manali:["1585829484750-8addfcced978","1664648100352-acdef2f21694","1647247942530-a1b9913253cd","1676712754009-e62b85811f01","1621494926238-2ff657276ca3","1630303449525-01901c3f65c0","1795050715825-e1f27c317147","1650643683959-b45e595db8ec","1670615034435-ff7e9214e15e","1663746423660-4bfc0a29052e","1595894826639-acf0e5833c77","1730638641713-357d4abe15d6","1703714749341-a742fe925f5d","1619988424774-107341c0eee5","1571677465484-2dd540924245"],Kerala:["1678780910715-9592ca6d2098","1642667670006-6b3059ccf96d","1672579738105-227fa89d0527","1707444283046-533054837e5b","1662543713250-d734701de793","1565255822848-80db21938837","1718613898021-838855f2e3c9","1642227671308-31f0d6f275f1","1677559401235-fe6d5ba9a4df","1719400525704-dca5a44747c3"]};
 const gallery = s => { if (!IMG[s.id]) { const h = hashOf(s.id), ext = DESTPH[s.destination] || [], pool = POOLS[s.stay_type] || [], rot = (arr, k) => arr.length ? [...arr.slice((h + k) % arr.length), ...arr.slice(0, (h + k) % arr.length)] : [];
-    const mix = ext.length ? [rot(ext, 0)[0], rot(pool, 1)[0], rot(ext, 3)[0], rot(pool, 2)[1] || rot(pool, 2)[0], rot(ext, 5)[0], ...rot(pool, 3), ...rot(EXTRA, 1)] : [...rot(pool, 0), ...rot(EXTRA, 2)];
-    return [...new Set(mix.filter(Boolean))].slice(0, 5).map(x => 'photo-' + x); } const main = IMG[s.id], all = [main, ...(POOLS[s.stay_type]||[]).map(x=>'photo-'+x), ...EXTRA.map(x=>'photo-'+x)]; return [...new Set(all)].slice(0,5); };
+    const mix = ext.length ? [rot(ext, 0)[0], rot(pool, 1)[0], rot(ext, 3)[0], rot(pool, 2)[1] || rot(pool, 2)[0], rot(ext, 5)[0], rot(ROOMS, 0)[0], rot(ext, 7)[0], rot(ROOMS, 2)[0], ...rot(pool, 3), rot(ROOMS, 4)[0], ...rot(EXTRA, 1)] : [...rot(pool, 0), ...rot(EXTRA, 2)];
+    return [...new Set(mix.filter(Boolean))].slice(0, 8).map(x => 'photo-' + x); } const main = IMG[s.id], all = [main, ...(POOLS[s.stay_type]||[]).map(x=>'photo-'+x), ...ROOMS.slice(0,2).map(x=>'photo-'+x), ...EXTRA.map(x=>'photo-'+x), ...ROOMS.slice(2).map(x=>'photo-'+x)]; return [...new Set(all)].slice(0,8); };
 const grad = s => { const g = GRAD[s.destination]||['#999','#666']; return `linear-gradient(135deg,${g[0]},${g[1]})`; };
 const bgOf = (s,id,w=900,shade=true) => `background:${shade?'linear-gradient(to top,rgba(20,18,12,.35),rgba(20,18,12,0) 45%),':''}url(${photoUrl(id,w)}) center/cover,${grad(s)}`;
 const P = {users:'M16 11a4 4 0 1 0-8 0M4 21a8 8 0 0 1 16 0',wallet:'M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 7l12-3v3M17 14h.01',check:'M5 12l5 5 9-10',spark:'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',
@@ -604,7 +643,7 @@ function renderDetail(){
   const budgetLine = p.budget ? (s.nightly_price_inr <= p.budget ? `<span style="color:var(--ok)">${E.inr(p.budget - s.nightly_price_inr)} a night under your ${E.inr(p.budget)} budget</span>` : `<span style="color:var(--warn)">${E.inr(s.nightly_price_inr - p.budget)} a night over your ${E.inr(p.budget)} budget</span>`) : '';
   const about = `${s.name} is a ${s.stay_type.toLowerCase()} in ${s.area}, ${s.destination}, sleeping up to ${s.capacity} guests at ${E.inr(s.nightly_price_inr)} a night. It lists ${s.amenities.length} amenities: ${s.amenities.join(', ').replace(/, ([^,]*)$/, ' and $1')}. ${s.pet_friendly?'Pets are welcome.':'Pets are not allowed.'} ${s.family_friendly?'It is marked family-friendly.':'It is not marked family-friendly.'} ${s.capacity>=6?`With room for ${s.capacity}, it suits a larger group.`:s.capacity<=2?'Sized for one or two guests.':`Room for ${s.capacity} suits a small group or family.`}`;
   $('s4').innerHTML = `<button class="back" onclick="go('${prevScreen}')">← Back</button>
-   <div class="gal">${g.slice(0,5).map((id,i)=>`<div class="g${i}" style="${bgOf(s,id,i?600:1200,false)}" onclick="swapMain(${i})"></div>`).join('')}</div>
+   <div class="gal">${g.slice(0,5).map((id,i)=>`<div class="g${i}" style="${bgOf(s,id,i?600:1200,false)}" onclick="openLB(${i})"></div>`).join('')}<button class="allph" onclick="openLB(0)">▦ Show all ${g.length} photos</button></div>
    <div class="dhead"><div><div class="loc">${s.area} · ${s.destination} · ${s.id}</div><h1>${s.name}</h1></div><div style="display:flex;gap:10px;align-items:center"><button class="btn ghost sm" data-heart="${s.id}" onclick="toggleSave('${s.id}',event)">${saved.has(s.id)?'♥ Saved':'♡ Save'}</button></div></div>
    <div class="dcols"><div>
      <div class="facts"><div class="fact"><span class="hint">Sleeps</span><b>${s.capacity} guests</b></div><div class="fact"><span class="hint">Type</span><b>${s.stay_type}</b></div><div class="fact"><span class="hint">Pets</span><b>${s.pet_friendly?'Welcome':'Not allowed'}</b></div><div class="fact"><span class="hint">Family</span><b>${s.family_friendly?'Friendly':'Not marked'}</b></div></div>
@@ -783,5 +822,7 @@ function openSaved(){
   go('s5');
 }
 </script>
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Photo viewer"><div class="lb-top"><div><b id="lbT"></b><small id="lbS">Illustrative stock photo, not this property</small></div><button class="lb-x" id="lbX" aria-label="Close">✕</button></div><div class="lb-main" id="lbM"><button class="lb-nav lb-prev" id="lbP" aria-label="Previous">‹</button><img id="lbI" alt=""><button class="lb-nav lb-next" id="lbN" aria-label="Next">›</button></div><div class="lb-th" id="lbH"></div></div>
+<script src="landing.js"></script>
 </body>
 </html>
