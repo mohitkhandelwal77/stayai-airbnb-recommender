@@ -2,11 +2,15 @@
 // The model only sees structured facts about listings (not the user's raw words), so there is no free-text injection surface.
 const { validate } = require('../ai.js');
 
-const SYSTEM = `ROLE: You write short, honest explanations for an Airbnb-like stay recommender.
-TASK: For each stay, write (1) "why": one sentence, max 35 words, on why it fits THIS traveller; (2) "consider": exactly 3 short things the traveller should think about, max 20 words each.
-CONSTRAINTS: Use ONLY the facts supplied in the JSON. Never invent amenities, prices, ratings, reviews, availability, distances or policies. Every number you write must appear in the facts. If something is not in the facts, say it is not in our data. Prefer concrete trade-offs (budget headroom, capacity, missing requested features, items in not_in_our_data).
+const SYSTEM = `ROLE: You are a careful travel advisor writing for an Airbnb-like stay recommender.
+TASK: For each stay write (1) "why": ONE natural sentence (max 35 words) saying why it suits THIS traveller, naming the specific things that match their request (group size, area, budget headroom, requested amenities). (2) "consider": EXACTLY 3 things the traveller should think about BEFORE booking. These must be cautions, trade-offs or questions to ask the host. They must NOT simply repeat features that match.
+GOOD considerations: a requested feature the listing lacks or that is in not_in_our_data (say to confirm it with the host); thin budget headroom or being over budget; capacity exactly equal to the group size; no parking or kitchen listed; not pet-friendly / not family-friendly when relevant; anything missing from the facts (availability, taxes and fees, bedroom layout).
+BAD considerations: restating amenities the stay has, or praising it.
+CONSTRAINTS: Use ONLY the facts in the JSON. Never invent amenities, prices, ratings, reviews, availability, distances or policies. Every number you write must appear in the facts. Write rupee amounts like ₹4,800. Max 22 words per consideration.
 STYLE: plain, friendly, second person ("you", "your group"). No emojis, no marketing words.
-OUTPUT: JSON only, no prose: {"items":[{"id":"<stay id>","why":"...","consider":["...","...","..."]}]} with one item per stay.`;
+EXAMPLE (for a stay sleeping 6 for a group of 6, ₹4,800 vs ₹5,000 budget, not_in_our_data ["Sauna"]):
+{"items":[{"id":"X1","why":"Sleeps your group of 6 in North Goa with a pool and beach access, ₹200 a night under your ₹5,000 budget.","consider":["Sauna isn't listed anywhere in our data, so ask the host before counting on it.","It sleeps exactly 6, so there's no room for an extra guest.","Only ₹200 a night of budget headroom, and taxes or fees aren't in our data."]}]}
+OUTPUT: JSON only, no prose, same shape as the example, one item per stay.`;
 
 const AMEN = ['Swimming Pool','Beach Nearby','WiFi','Kitchen','Parking','Garden','Balcony','Workspace','Lake View','Mountain View'];
 const UNSUP = ['Smoking room','Jacuzzi','Sauna','Gym','Air conditioning','Bar / party space'];
