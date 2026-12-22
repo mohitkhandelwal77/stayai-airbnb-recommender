@@ -254,7 +254,7 @@ function card(x, rank){
   const s = x.s, g = GRAD[s.destination]||['#999','#666'];
   return `<article class="prop">
     <div class="pic" style="${bg(s)}">${rank?`<span class="rank">#${rank}${rank===1?' · Best match':''}</span>`:''}<div>${s.stay_type}<small>${s.area}, ${s.destination}</small></div></div>
-    <div class="body"><div style="display:flex;justify-content:space-between;gap:10px"><h3>${s.name}</h3><span class="score ${x.over?'low':''}">${x.over?'+'+E.inr(x.over)+' over':x.score+'% match'}</span></div>
+    <div class="body"><div style="display:flex;justify-content:space-between;gap:10px"><h3>${s.name}</h3><span class="score ${x.over||(x.block&&x.block.length)?'low':''}">${x.block&&x.block.length?'Misses '+x.block.length+' requirement'+(x.block.length>1?'s':''):x.over?'+'+E.inr(x.over)+' over':x.score+'% match'}</span></div>
       <div class="meta">Sleeps ${s.capacity} · ${s.amenities.join(' · ')}</div>
       <ul class="why">${x.why.map(w=>`<li>${w}</li>`).join('')}${(x.block||[]).map(w=>`<li class="miss">${w}</li>`).join('')}${x.miss.map(w=>`<li class="miss">${w}</li>`).join('')}${x.over?`<li class="miss">${E.inr(s.nightly_price_inr)}/night is ${E.inr(x.over)} over your budget</li>`:''}</ul>
       <div class="price"><div><b>${E.inr(s.nightly_price_inr)}</b> <span>/ night</span>${x.total?`<br><span>${E.inr(x.total)} total${x.perPerson?` · ≈ ${E.inr(x.perPerson)} each`:''}</span>`:''}</div>
