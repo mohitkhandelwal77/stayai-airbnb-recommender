@@ -28,7 +28,7 @@ Booking a stay for a group means translating one sentence ("6 of us, Goa, 3 nigh
 ## 4. Key product decisions
 
 1. **Rules rank, AI explains (agency level 2: recommend).** Filtering and scoring are plain code, so the same trip always gives the same order and every point has a reason. The model only writes the explanation text and never changes the ranking.
-2. **AI output is checked against the listing.** Every number the model writes must exist in the listing or the trip, and no amenity may be named that the stay doesn't have. If validation fails or the AI is off, the user sees rule-written text instead, never a blank or a made-up claim.
+2. **AI output is checked against the listing.** Every number the model writes in digits must appear in the listing or trip facts it was given, and known amenities the stay doesn't have are rejected. The check can't catch every made-up claim. If validation fails or the AI is off, the user sees rule-written text instead, never a blank.
 3. **Show the gap, not just the hit.** A "close call" (fits everything except, say, ₹200 on price) is more useful than "0 results".
 4. **Never drop what the user asked for.** Amenities the data can't answer (jacuzzi, gym) are shown as a warning. Places we don't cover (for example a city outside the 7 destinations) are named up front and nothing is guessed; the user picks one of the covered destinations instead.
 5. **Honest about getting there.** Car times use a public road router (OSRM) once the user shares an approximate location; flight and bike times are labelled estimates. Bike is flagged as impractical for long trips.
