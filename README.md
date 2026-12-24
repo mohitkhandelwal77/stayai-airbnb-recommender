@@ -25,7 +25,7 @@ Planning a group trip means turning one sentence ("6 of us, Goa, 3 nights, a poo
 | Decision | Why |
 |---|---|
 | **Rules rank, AI explains** | Ranking is plain code, so the same trip always gives the same order with readable reasons. The AI can't move a result. |
-| **AI output is validated** | Every number and amenity the model writes is checked against the listing. If a check fails, rule-written text is shown instead. |
+| **AI output is validated** | A check in code rejects digits that aren't in the facts the model was given, and known amenities the listing doesn't have. Rule-written text is shown instead. It reduces made-up claims but can't catch every one. |
 | **No invented data** | No fake reviews, ratings, availability or prices. The footer says these are sample listings. |
 | **Show near-misses** | "Everything except price: ₹200 over" is more useful than "0 results". |
 | **Film over walkthrough** | Cohort feedback said the 38-second film explained the product faster than an interactive walkthrough, so the film now sits under the hero. |
