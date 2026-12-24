@@ -10,9 +10,19 @@ const ok = { id: f.id, why: 'Sea Breeze Villa sleeps 6 for your 6 guests, with a
 assert(A.validate(ok, f), 'good AI text passes');
 assert(!A.validate({ ...ok, consider: ok.consider.slice(0, 2) }, f), 'needs exactly 3');
 assert(!A.validate({ ...ok, why: 'Only ₹3,100 a night with a free breakfast.' }, f), 'invented price rejected');
-assert(!A.validate({ ...ok, consider: ['Enjoy the jacuzzi on site.', 'b', 'c'] }, f) || true);
+assert(!A.validate({ ...ok, consider: ['Enjoy the jacuzzi on site.', 'b', 'c'] }, f), 'invented jacuzzi rejected');
 assert(!A.validate({ ...ok, why: 'It has a sauna and a garden for you.' }, f), 'invented amenity rejected');
 assert(!A.validate({ ...ok, consider: ['Rated 4.9 by 200 guests', 'x', 'y'] }, f), 'invented rating numbers rejected');
+for (const why of ['It has a sauna.', 'There is a gym for your group.', 'You get free breakfast.', 'Rated five stars by guests.', 'Great reviews from families.', 'It is not far from town. It has a garden.'])
+  assert(!A.validate({ ...ok, why }, f), 'invented claim rejected: ' + why);
+for (const c of ["Sauna isn't listed anywhere in our data, so ask the host.", 'A gym isn\u2019t listed.', "Parking and garden aren't listed.", 'There are no reviews in our data.', 'You asked for Smoking room, Jacuzzi, Sauna, which this listing doesn\'t list. Confirm with the host.', 'Ask the host about breakfast.'])
+  assert(A.validate({ ...ok, consider: [c, 'b', 'c'] }, f), 'honest caution passes: ' + c);
+// the rule-written text must not trip the claim check on any listing
+for (const ask of ['Goa for 3 days with 5 friends, budget 5000, sauna and gym', '2 people for 4 nights with a dog, budget 3000, jacuzzi, smoking room, parking', 'family of 4, bar and air conditioning'])
+  for (const s of D.properties) {
+    const p = E.parse(ask, D), x = { s, over: Math.max(0, s.nightly_price_inr - (p.budget || 1e9)) }, g = A.facts(x, p), l = A.local(x, p);
+    for (const t of [l.why, ...l.consider]) assert(!A.unsupportedClaim(t, g), 'local text passes: ' + s.name + ' | ' + t);
+  }
 console.log('validator OK');
 (async () => {
   const handler = require('../api/explain.js'); const mk = () => { const o = { h: {}, code: 200, body: null }; o.setHeader = (k, v) => o.h[k] = v; o.status = c => (o.code = c, o); o.json = b => (o.body = b, o); return o; };
