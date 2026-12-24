@@ -1,13 +1,15 @@
 /* StayAI explanations: "why this fits" + "3 things to consider".
    local()    -> deterministic text built only from listing fields + the user's filters (always works, also the fallback)
    validate() -> guardrail applied to AI output (client AND server): exactly 3 considerations, length caps,
-                 every number must come from the supplied facts, no amenity claimed that the listing lacks.
+                 every number must come from the supplied facts, no known amenity claimed that the listing lacks, no ratings or reviews.
    explain()  -> asks /api/explain (an LLM, key kept server-side). Any failure => caller keeps local() text. */
 (function (root) {
   const inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
   const KEYWORDS = { pool: 'Swimming Pool', beach: 'Beach Nearby', wifi: 'WiFi', 'wi-fi': 'WiFi', kitchen: 'Kitchen', parking: 'Parking',
     garden: 'Garden', balcony: 'Balcony', workspace: 'Workspace', lake: 'Lake View', mountain: 'Mountain View' };
-  const NEGATION = /\b(no|not|isn't|doesn't|lacks?|missing|without|unlisted|n't|confirm|check|ask)\b/i;
+  const NEGATION = /\b(no|not|lacks?|missing|without|unlisted|confirm|check|ask)\b|n't\b/i;
+  // Things no listing in our data records, so stating one as fact is always invented.
+  const NEVER_LISTED = /\b(saunas?|jacuzzis?|hot tubs?|gyms?|fitness|spas?|steam rooms?|air[- ]?condition\w*|a\/c|smoking rooms?|bars?|party spaces?|breakfasts?|restaurants?|room service|housekeeping|butler|private chef|fireplaces?|bonfires?|barbecues?|bbq|washing machines?|laundry|tvs?|televisions?|rated|ratings?|reviews?|reviewed|stars?|superhosts?)\b/i;
 
   function facts(rec, prefs) {
     const s = rec.s, over = rec.over || 0;
@@ -58,17 +60,29 @@
     return set;
   }
 
+  // Returns the first claim the facts don't support, or null. Checked sentence by sentence, so "Not far. It has a garden." can't hide behind "not".
+  // It knows the words above, not every possible claim.
+  function unsupportedClaim(text, f) {
+    let t = text.replace(/\u2019/g, "'");
+    for (const own of [f.name, f.area, f.stay_type]) if (own) t = t.split(own).join(' '); // "Sunset Beach House" is a name, not a beach claim
+    for (const s of t.split(/[.;!?]\s+/)) {
+      if (NEGATION.test(s)) continue;
+      const m = s.match(NEVER_LISTED);
+      if (m) return m[0];
+      for (const [kw, label] of Object.entries(KEYWORDS)) if (new RegExp('\\b' + kw, 'i').test(s) && !f.amenities.includes(label)) return label;
+    }
+    return null;
+  }
+
   function validate(item, f) {
     if (!item || typeof item.why !== 'string' || !Array.isArray(item.consider) || item.consider.length !== 3) return false;
     const texts = [item.why, ...item.consider];
     if (texts.some(t => typeof t !== 'string' || !t.trim() || t.length > 220)) return false;
     if (item.why.length > 260) return false;
     const allowed = allowedNumbers(f);
-    const have = new Set(f.amenities);
     for (const t of texts) {
       for (const n of (t.replace(/,/g, '').match(/\d+/g) || [])) if (!allowed.has(String(+n))) return false;
-      for (const [kw, label] of Object.entries(KEYWORDS))
-        if (new RegExp('\\b' + kw, 'i').test(t) && !have.has(label) && !NEGATION.test(t)) return false;
+      if (unsupportedClaim(t, f)) return false;
     }
     return true;
   }
@@ -87,6 +101,6 @@
     } catch (e) { return {}; } finally { clearTimeout(timer); }
   }
 
-  const api = { facts, local, validate, explain, allowedNumbers };
+  const api = { facts, local, validate, unsupportedClaim, explain, allowedNumbers };
   if (typeof module !== 'undefined') module.exports = api; else root.StayAI = api;
 })(this);
